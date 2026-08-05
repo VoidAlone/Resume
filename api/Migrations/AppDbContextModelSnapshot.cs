@@ -209,37 +209,6 @@ namespace Resume.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("Resume.Models.Identity.Contact", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Address")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Email")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("FullName")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Phone")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("ProfileId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProfileId");
-
-                    b.ToTable("Contacts");
-                });
-
             modelBuilder.Entity("Resume.Models.Identity.Profile", b =>
                 {
                     b.Property<int>("Id")
@@ -247,6 +216,11 @@ namespace Resume.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Desc")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -260,39 +234,15 @@ namespace Resume.Migrations
                     b.ToTable("Profiles");
                 });
 
-            modelBuilder.Entity("Resume.Models.Identity.Social", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Display")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Name")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("ProfileId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Url")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProfileId");
-
-                    b.ToTable("Socials");
-                });
-
             modelBuilder.Entity("Resume.Models.Resume.Certificate", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
@@ -306,17 +256,36 @@ namespace Resume.Migrations
                     b.Property<string>("Organization")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("ProfileId")
+                    b.HasKey("Id");
+
+                    b.ToTable("Certificates");
+                });
+
+            modelBuilder.Entity("Resume.Models.Resume.Contact", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Address")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FullName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProfileId");
-
-                    b.ToTable("Certificates");
+                    b.ToTable("Contacts");
                 });
 
             modelBuilder.Entity("Resume.Models.Resume.Course", b =>
@@ -325,17 +294,18 @@ namespace Resume.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("EducationId")
+                    b.Property<int>("EducationId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -350,33 +320,23 @@ namespace Resume.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("End")
                         .HasColumnType("TEXT");
 
                     b.Property<float?>("Gpa")
                         .HasColumnType("REAL");
 
-                    b.PrimitiveCollection<string>("Honors")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Organization")
                         .HasColumnType("TEXT");
-
-                    b.Property<bool?>("Present")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("ProfileId")
-                        .HasColumnType("INTEGER");
 
                     b.Property<DateOnly?>("Start")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("ProfileId");
 
                     b.ToTable("Education");
                 });
@@ -387,6 +347,10 @@ namespace Resume.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
@@ -396,24 +360,13 @@ namespace Resume.Migrations
                     b.Property<string>("Organization")
                         .HasColumnType("TEXT");
 
-                    b.Property<bool?>("Present")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("ProfileId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<DateOnly?>("Start")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Title")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("ProfileId");
 
                     b.ToTable("Experiences");
                 });
@@ -424,6 +377,10 @@ namespace Resume.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
@@ -433,21 +390,10 @@ namespace Resume.Migrations
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
 
-                    b.Property<bool?>("Present")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("ProfileId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<DateOnly?>("Start")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("ProfileId");
 
                     b.ToTable("Projects");
                 });
@@ -457,6 +403,10 @@ namespace Resume.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("Category")
                         .HasColumnType("INTEGER");
@@ -470,20 +420,36 @@ namespace Resume.Migrations
                     b.Property<string>("Proficiency")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("ProfileId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<int?>("Years")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProfileId");
-
                     b.ToTable("Skills");
+                });
+
+            modelBuilder.Entity("Resume.Models.Resume.Social", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Display")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Url")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Socials");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -537,89 +503,27 @@ namespace Resume.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Resume.Models.Identity.Contact", b =>
-                {
-                    b.HasOne("Resume.Models.Identity.Profile", null)
-                        .WithMany("Contacts")
-                        .HasForeignKey("ProfileId");
-                });
-
             modelBuilder.Entity("Resume.Models.Identity.Profile", b =>
                 {
                     b.HasOne("Resume.Models.Identity.Account", null)
                         .WithMany("Profiles")
-                        .HasForeignKey("AccountId");
-                });
-
-            modelBuilder.Entity("Resume.Models.Identity.Social", b =>
-                {
-                    b.HasOne("Resume.Models.Identity.Profile", null)
-                        .WithMany("Socials")
-                        .HasForeignKey("ProfileId");
-                });
-
-            modelBuilder.Entity("Resume.Models.Resume.Certificate", b =>
-                {
-                    b.HasOne("Resume.Models.Identity.Profile", null)
-                        .WithMany("Certificates")
-                        .HasForeignKey("ProfileId");
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Resume.Models.Resume.Course", b =>
                 {
                     b.HasOne("Resume.Models.Resume.Education", null)
                         .WithMany("Courses")
-                        .HasForeignKey("EducationId");
-                });
-
-            modelBuilder.Entity("Resume.Models.Resume.Education", b =>
-                {
-                    b.HasOne("Resume.Models.Identity.Profile", null)
-                        .WithMany("Education")
-                        .HasForeignKey("ProfileId");
-                });
-
-            modelBuilder.Entity("Resume.Models.Resume.Experience", b =>
-                {
-                    b.HasOne("Resume.Models.Identity.Profile", null)
-                        .WithMany("Experiences")
-                        .HasForeignKey("ProfileId");
-                });
-
-            modelBuilder.Entity("Resume.Models.Resume.Project", b =>
-                {
-                    b.HasOne("Resume.Models.Identity.Profile", null)
-                        .WithMany("Projects")
-                        .HasForeignKey("ProfileId");
-                });
-
-            modelBuilder.Entity("Resume.Models.Resume.Skill", b =>
-                {
-                    b.HasOne("Resume.Models.Identity.Profile", null)
-                        .WithMany("Skills")
-                        .HasForeignKey("ProfileId");
+                        .HasForeignKey("EducationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Resume.Models.Identity.Account", b =>
                 {
                     b.Navigation("Profiles");
-                });
-
-            modelBuilder.Entity("Resume.Models.Identity.Profile", b =>
-                {
-                    b.Navigation("Certificates");
-
-                    b.Navigation("Contacts");
-
-                    b.Navigation("Education");
-
-                    b.Navigation("Experiences");
-
-                    b.Navigation("Projects");
-
-                    b.Navigation("Skills");
-
-                    b.Navigation("Socials");
                 });
 
             modelBuilder.Entity("Resume.Models.Resume.Education", b =>
