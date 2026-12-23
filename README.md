@@ -68,10 +68,10 @@ and apply migrations before starting the app. If you deploy the built client,
 serve it with `/api` routed to ASP.NET on the same origin; the Vite proxy is
 development-only.
 
-Register and log in under `/api/auth`. For bearer tokens, send `POST /api/auth/login?useCookies=false`, then send the returned `accessToken` in the `Authorization: Bearer …` header. See the [Experience API contract](docs/EXPERIENCE_API.md) for the first user-facing slice.
+Register and log in under `/api/auth`. For bearer tokens, send `POST /api/auth/login?useCookies=false`, then send the returned `accessToken` in the `Authorization: Bearer …` header. See the [Experience API contract](.docs/EXPERIENCE_API.md) for the first user-facing slice.
 
-To create entries and export a resume without a frontend, follow the [terminal walkthrough](docs/RESUME_EXPORT.md).
-See the [resume model notes](docs/RESUME_MODELS.md) for the distinction between
+To create entries and export a resume without a frontend, follow the [terminal walkthrough](.docs/RESUME_EXPORT.md).
+See the [resume model notes](.docs/RESUME_MODELS.md) for the distinction between
 profiles, shared source entries, and exports.
 
 Run the test suite from the repository root with `dotnet test`.
