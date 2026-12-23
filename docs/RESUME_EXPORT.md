@@ -51,15 +51,31 @@ api "$base/api/experiences" --json '{
 
 api "$base/api/skills" --json '{"name":"C#"}'
 
-# Optional: save a professional summary.
+# Optional: save a profile for a job-search focus.
 profile_id=$(api "$base/api/profiles" --json '{
   "name":"Teaching resume",
-  "desc":"Computer science instructor focused on software design and programming education."
+  "summary":"Computer science instructor focused on software design and programming education.",
+  "targetCriteria":"Emphasize undergraduate teaching, curriculum design, and mentoring."
 }' | jq -er '.id')
 ```
 
-Other optional collections: `/api/education` (`organization`, `start`, `end`,
-`gpa`), `/api/projects` (`name`, `description`, `start`, `end`), and
+To add education and optional coursework:
+
+```bash
+education_id=$(api "$base/api/education" --json '{
+  "institution":"Example University",
+  "credential":"B.S.",
+  "fieldOfStudy":"Computer Science",
+  "gpa":3.8,
+  "end":"2020-05-01",
+  "description":"Graduated with honors."
+}' | jq -er '.id')
+
+api "$base/api/courses" --json "$(jq -n --argjson educationId "$education_id" \
+  '{educationId: $educationId, name: "Compilers", description: "Built a compiler as the final project."}')"
+```
+
+Other optional collections: `/api/projects` (`name`, `description`, `start`, `end`), and
 `/api/certificates` (`name`, `organization`, `date`, `description`). Send dates
 as `YYYY-MM-DD`. Experience dates are optional; a start with no end prints
 as ongoing.
@@ -73,10 +89,11 @@ api "$base/api/resumes/render?contactId=$contact_id${profile_id:+&profileId=$pro
 ```
 
 The export uses the selected contact (which needs a full name), the selected
-profile's description if supplied, and **all** your renderable experience,
+profile's summary if supplied, and **all** your renderable experience,
 education, projects, skills, and certifications. Empty sections are omitted.
 The output is standalone HTML: no network assets, AI calls, stored snapshots,
-or direct PDF generation. Social links, coursework, and per-entry selection
+or direct PDF generation. Profile targeting criteria are saved as notes, not
+printed or used to filter entries yet. Social links and per-entry selection
 aren't included yet. Open the file and use **Print → Save as PDF**; turn off
 browser headers/footers if you don't want the file path printed.
 

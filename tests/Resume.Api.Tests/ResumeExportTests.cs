@@ -17,14 +17,21 @@ public sealed class ResumeExportTests : IDisposable
         {
             fullName = "Ada & Co.", email = "ada@example.com", phone = "555-0100"
         });
-        var profile = await AddAsync(client, "profiles", new { name = "Work", desc = "Builds tools for <people>." });
+        var profile = await AddAsync(client, "profiles", new
+        {
+            name = "Work", summary = "Builds tools for <people>.", targetCriteria = "Private targeting notes"
+        });
         await AddAsync(client, "experiences", new { title = "Older position", organization = "Lab", start = "2018-04-01" });
         await AddAsync(client, "experiences", new
         {
             title = "Newer position", organization = "University", start = "2021-08-01",
             description = "Designed <curriculum>.\nTaught CS."
         });
-        await AddAsync(client, "education", new { organization = "Local College" });
+        var education = await AddAsync(client, "education", new
+        {
+            institution = "Local College", credential = "B.S.", fieldOfStudy = "Computer Science", gpa = 3.8
+        });
+        await AddAsync(client, "courses", new { educationId = education, name = "Data Structures" });
         await AddAsync(client, "projects", new { name = "Course Planner" });
         await AddAsync(client, "skills", new { name = "C#" });
         await AddAsync(client, "certificates", new { name = "Teaching Certificate", date = "2020-05-01" });
@@ -40,11 +47,16 @@ public sealed class ResumeExportTests : IDisposable
         Assert.Contains("Ada &amp; Co.", html);
         Assert.Contains("ada@example.com", html);
         Assert.Contains("Builds tools for &lt;people&gt;.", html);
+        Assert.DoesNotContain("Private targeting notes", html);
         Assert.Contains("Designed &lt;curriculum&gt;.", html);
         Assert.DoesNotContain("<curriculum>", html);
         Assert.Contains("Newer position", html);
         Assert.Contains("Older position", html);
-        foreach (var expected in new[] { "Local College", "Course Planner", "C#", "Teaching Certificate" })
+        foreach (var expected in new[]
+        {
+            "Local College", "B.S. in Computer Science", "GPA: 3.8", "Data Structures",
+            "Course Planner", "C#", "Teaching Certificate"
+        })
             Assert.Contains(expected, html);
         Assert.True(html.IndexOf("Newer position", StringComparison.Ordinal) <
                     html.IndexOf("Older position", StringComparison.Ordinal));
@@ -57,9 +69,9 @@ public sealed class ResumeExportTests : IDisposable
         using var other = await factory.CreateAuthenticatedClientAsync();
         var contact = await AddAsync(owner, "contacts", new { fullName = "Owner Name" });
         var foreignContact = await AddAsync(other, "contacts", new { fullName = "Foreign Name" });
-        var foreignProfile = await AddAsync(other, "profiles", new { name = "Summary", desc = "Foreign Summary" });
+        var foreignProfile = await AddAsync(other, "profiles", new { name = "Summary", summary = "Foreign Summary" });
         await AddAsync(other, "experiences", new { title = "Foreign Experience", organization = "Lab" });
-        await AddAsync(other, "education", new { organization = "Foreign School" });
+        await AddAsync(other, "education", new { institution = "Foreign School" });
         await AddAsync(other, "projects", new { name = "Foreign Project" });
         await AddAsync(other, "skills", new { name = "Foreign Skill" });
         await AddAsync(other, "certificates", new { name = "Foreign Certificate", date = "2020-05-01" });

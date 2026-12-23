@@ -25,16 +25,17 @@ internal sealed class ResumeExportService(AppDbContext db)
         string? summary = null;
         if (profileId is int id)
         {
-            var profile = await Owned<Profile>(userId).SingleOrDefaultAsync(x => x.Id == id, ct);
+            var profile = await Owned<ResumeProfile>(userId).SingleOrDefaultAsync(x => x.Id == id, ct);
             if (profile is null)
                 return null;
 
-            summary = profile.Desc;
+            summary = profile.Summary;
         }
 
         var experiences = await Owned<Experience>(userId)
             .OrderByDescending(x => x.Start).ThenBy(x => x.Id).ToListAsync(ct);
         var education = await Owned<Education>(userId)
+            .Include(x => x.Courses)
             .OrderByDescending(x => x.Start).ThenBy(x => x.Id).ToListAsync(ct);
         var projects = await Owned<Project>(userId)
             .OrderByDescending(x => x.Start).ThenBy(x => x.Id).ToListAsync(ct);

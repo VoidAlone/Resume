@@ -6,7 +6,7 @@ namespace Resume.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<User>(options)
 {
-	public DbSet<Profile> Profiles => Set<Profile>();
+	public DbSet<ResumeProfile> Profiles => Set<ResumeProfile>();
 	public DbSet<Contact> Contacts => Set<Contact>();
 	public DbSet<Social> Socials => Set<Social>();
 	public DbSet<Education> Education => Set<Education>();
@@ -15,4 +15,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 	public DbSet<Project> Projects => Set<Project>();
 	public DbSet<Skill> Skills => Set<Skill>();
 	public DbSet<Certificate> Certificates => Set<Certificate>();
+
+	protected override void OnModelCreating(ModelBuilder builder)
+	{
+		base.OnModelCreating(builder);
+
+		builder.Entity<Education>()
+			.HasMany(education => education.Courses)
+			.WithOne()
+			.HasForeignKey(course => new { course.EducationId, course.UserId })
+			.HasPrincipalKey(education => new { education.Id, education.UserId })
+			.OnDelete(DeleteBehavior.Cascade);
+	}
 }

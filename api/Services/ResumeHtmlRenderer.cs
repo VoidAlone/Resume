@@ -49,6 +49,7 @@ internal static class ResumeHtmlRenderer
                 .contact, .skills { list-style: none; padding: 0; }
                 .contact, .description { margin: .25rem 0 0; }
                 .skills { margin: 0; }
+                .courses { margin: .25rem 0 0; padding-left: 1.25rem; }
                 .details { color: #444; font-size: .9em; }
                 .description { white-space: pre-line; }
                 @page { margin: .6in; }
@@ -77,7 +78,9 @@ internal static class ResumeHtmlRenderer
                 Join(HasText(item.Title) ? item.Organization : null, DateRange(item.Start, item.End)),
                 item.Description)));
         AppendSection(html, "Education", document.Education
-            .Where(item => HasText(item.Organization)).Select(EducationEntry));
+            .Where(item => HasText(item.Institution) || HasText(item.Credential) ||
+                HasText(item.FieldOfStudy) || HasText(item.Description))
+            .Select(EducationEntry));
         AppendSection(html, "Projects", document.Projects
             .Where(item => HasText(item.Name) || HasText(item.Description))
             .Select(item => Entry(item.Name, DateRange(item.Start, item.End), item.Description)));
@@ -95,9 +98,21 @@ internal static class ResumeHtmlRenderer
 
     private static string EducationEntry(Education item)
     {
+        var credential = HasText(item.Credential) && HasText(item.FieldOfStudy)
+            ? $"{item.Credential} in {item.FieldOfStudy}"
+            : HasText(item.Credential) ? item.Credential : item.FieldOfStudy;
         var gpa = item.Gpa?.ToString("0.##", CultureInfo.InvariantCulture);
-        return Entry(item.Organization, Join(DateRange(item.Start, item.End),
-            gpa is null ? null : $"GPA: {gpa}"));
+        var courses = new StringBuilder();
+        AppendList(courses, "courses", item.Courses
+            .Where(course => HasText(course.Name))
+            .OrderBy(course => course.Id)
+            .Select(course => $"<li>{Encode(course.Name!)}{Description(course.Description)}</li>"));
+
+        var heading = HasText(item.Institution) ? item.Institution : credential;
+        var details = Join(HasText(item.Institution) ? credential : null, DateRange(item.Start, item.End),
+            gpa is null ? null : $"GPA: {gpa}");
+        return $"<article>{TextElement("h3", heading)}{TextElement("p", details, "details")}" +
+            $"{Description(item.Description)}{courses}</article>";
     }
 
     private static string SkillEntry(Skill item)

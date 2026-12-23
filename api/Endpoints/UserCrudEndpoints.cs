@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using Resume.Models.ResumeModels;
 using Resume.Services;
 
@@ -25,7 +27,7 @@ public static class UserCrudEndpoints
 			.MapUserCrudEndpoints<Education>();
 
 		app.MapGroup("/api/profiles")
-			.MapUserCrudEndpoints<Profile>();
+			.MapUserCrudEndpoints<ResumeProfile>();
 
 		app.MapGroup("/api/projects")
 			.MapUserCrudEndpoints<Project>();
@@ -103,6 +105,7 @@ public static class UserCrudEndpoints
 			T entity,
 			ClaimsPrincipal user,
 			ICrudService<T> service,
+			[FromServices] IEnumerable<IEntityWriteRules<T>> writeRules,
 			CancellationToken cancellationToken
 			) where T : UserOwnedEntity
 	{
@@ -110,6 +113,9 @@ public static class UserCrudEndpoints
 
 		if (userId is null)
 			return Results.Unauthorized();
+
+		if (await ValidateWriteAsync(entity, userId, writeRules, cancellationToken) is { } problem)
+			return problem;
 
 		var created = await service.CreateAsync(entity, userId, cancellationToken);
 
@@ -124,6 +130,7 @@ public static class UserCrudEndpoints
 			T entity,
 			ClaimsPrincipal user,
 			ICrudService<T> service,
+			[FromServices] IEnumerable<IEntityWriteRules<T>> writeRules,
 			CancellationToken cancellationToken
 			) where T : UserOwnedEntity
 	{
@@ -131,6 +138,9 @@ public static class UserCrudEndpoints
 
 		if (userId is null)
 			return Results.Unauthorized();
+
+		if (await ValidateWriteAsync(entity, userId, writeRules, cancellationToken) is { } problem)
+			return problem;
 
 		var updated = await service.UpdateAsync(
 				id,
@@ -141,6 +151,31 @@ public static class UserCrudEndpoints
 		return updated is null
 			? Results.NotFound()
 			: Results.Ok(updated);
+	}
+
+	private static async Task<IResult?> ValidateWriteAsync<T>(
+		T entity, string userId, IEnumerable<IEntityWriteRules<T>> writeRules, CancellationToken ct)
+		where T : UserOwnedEntity
+	{
+		var results = new List<ValidationResult>();
+		if (!Validator.TryValidateObject(entity, new ValidationContext(entity), results, validateAllProperties: true))
+		{
+			var errors = results
+				.SelectMany(result => result.MemberNames.DefaultIfEmpty("")
+					.Select(member => (Member: member, Message: result.ErrorMessage ?? "Invalid value.")))
+				.GroupBy(error => error.Member)
+				.ToDictionary(group => group.Key, group => group.Select(error => error.Message).ToArray());
+			return Results.ValidationProblem(errors);
+		}
+
+		foreach (var rule in writeRules)
+		{
+			var errors = await rule.ValidateAsync(entity, userId, ct);
+			if (errors.Count > 0)
+				return Results.ValidationProblem(errors);
+		}
+
+		return null;
 	}
 
 	public static async Task<IResult> DeleteAsync<T>(
