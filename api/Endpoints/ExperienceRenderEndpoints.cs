@@ -11,6 +11,7 @@ internal static class ExperienceRenderEndpoints
         var render = experiences.MapGroup("/{id:int}/render");
         render.MapGet("/", GetAsync);
         render.MapPut("/", SaveAsync);
+        render.MapPost("/suggest-bullets", SuggestBulletsAsync);
     }
 
     private static async Task<IResult> GetAsync(
@@ -30,6 +31,28 @@ internal static class ExperienceRenderEndpoints
 
         var review = await renders.SaveAsync(id, UserId(user), draft, request.Approve, ct);
         return review is null ? Results.NotFound() : Results.Ok(review);
+    }
+
+    private static async Task<IResult> SuggestBulletsAsync(
+        int id, ClaimsPrincipal user, ExperienceService experiences, OllamaBulletSuggester suggester, CancellationToken ct)
+    {
+        var experience = await experiences.GetByIdAsync(id, UserId(user), ct);
+        if (experience is null)
+            return Results.NotFound();
+        if (string.IsNullOrWhiteSpace(experience.Description))
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["description"] = ["Add a description to the raw experience before asking for bullet suggestions."]
+            });
+
+        try
+        {
+            return Results.Ok(await suggester.SuggestAsync(experience.Description, ct));
+        }
+        catch (OllamaException error)
+        {
+            return OllamaProblems.ForSuggestion(error, "Couldn't suggest bullets");
+        }
     }
 
     private static Dictionary<string, string[]> Validate(ExperienceRenderFields draft, bool approve)

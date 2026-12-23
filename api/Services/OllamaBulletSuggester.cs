@@ -1,36 +1,11 @@
-using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.Extensions.Options;
 
 namespace Resume.Services;
-
-internal sealed class OllamaOptions
-{
-    public string BaseUrl { get; set; } = "http://127.0.0.1:11434";
-    public string? Model { get; set; }
-    public bool? Think { get; set; }
-}
 
 internal sealed record BulletSuggestion(string Text, string SourceExcerpt);
 internal sealed record BulletSuggestions(BulletSuggestion[] Suggestions, string[] Questions);
 
-internal enum OllamaFailure
-{
-    NotConfigured,
-    Unavailable,
-    ModelNotFound,
-    Timeout,
-    RejectedRequest,
-    InvalidResponse
-}
-
-internal sealed class OllamaSuggestionException(OllamaFailure failure) : Exception(failure.ToString())
-{
-    public OllamaFailure Failure { get; } = failure;
-}
-
-internal sealed class OllamaBulletSuggester(HttpClient http, IOptions<OllamaOptions> configuration)
+internal sealed class OllamaBulletSuggester(OllamaChatClient chat)
 {
     private const int MaxSuggestions = 4;
     private const int MaxQuestions = 3;
@@ -77,63 +52,14 @@ internal sealed class OllamaBulletSuggester(HttpClient http, IOptions<OllamaOpti
 
     public async Task<BulletSuggestions> SuggestAsync(string note, CancellationToken ct)
     {
-        var options = configuration.Value;
-        // This adapter is deliberately local-only. Do not send private notes
-        // to a remote URL if the configuration is accidentally changed.
-        if (string.IsNullOrWhiteSpace(options.Model) ||
-            !Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var baseUri) ||
-            !baseUri.IsLoopback || baseUri.Scheme is not ("http" or "https") ||
-            baseUri.UserInfo.Length != 0)
-            throw new OllamaSuggestionException(OllamaFailure.NotConfigured);
-
-        var payload = new Dictionary<string, object>
-        {
-            ["model"] = options.Model.Trim(),
-            ["stream"] = false,
-            ["format"] = Schema,
-            ["options"] = new { temperature = 0.2, num_predict = 1600 },
-            ["messages"] = new[]
-            {
-                new { role = "system", content = Instructions },
-                new { role = "user", content = JsonSerializer.Serialize(new { note }) }
-            }
-        };
-        if (options.Think is bool think)
-            payload["think"] = think;
-
-        try
-        {
-            using var response = await http.PostAsJsonAsync(new Uri(baseUri, "/api/chat"), payload, ct);
-            if (response.StatusCode == HttpStatusCode.NotFound)
-                throw new OllamaSuggestionException(OllamaFailure.ModelNotFound);
-            if (!response.IsSuccessStatusCode)
-                throw new OllamaSuggestionException(OllamaFailure.RejectedRequest);
-
-            var chat = await response.Content.ReadFromJsonAsync<ChatResponse>(ct);
-            if (string.IsNullOrWhiteSpace(chat?.Message?.Content))
-                throw new OllamaSuggestionException(OllamaFailure.InvalidResponse);
-
-            return ReadSuggestions(chat.Message.Content, note);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            throw new OllamaSuggestionException(OllamaFailure.Timeout);
-        }
-        catch (HttpRequestException)
-        {
-            throw new OllamaSuggestionException(OllamaFailure.Unavailable);
-        }
-        catch (JsonException)
-        {
-            throw new OllamaSuggestionException(OllamaFailure.InvalidResponse);
-        }
+        var output = await chat.CompleteAsync<ModelOutput>(Instructions, Schema, new { note }, ct);
+        return ReadSuggestions(output, note);
     }
 
-    private static BulletSuggestions ReadSuggestions(string content, string note)
+    private static BulletSuggestions ReadSuggestions(ModelOutput output, string note)
     {
-        var output = JsonSerializer.Deserialize<ModelOutput>(content, JsonSerializerOptions.Web);
-        if (output?.Suggestions is null || output.Questions is null)
-            throw new OllamaSuggestionException(OllamaFailure.InvalidResponse);
+        if (output.Suggestions is null || output.Questions is null)
+            throw new OllamaException(OllamaFailure.InvalidResponse);
 
         var suggestions = output.Suggestions
             .Select(item => new BulletSuggestion(item?.Text?.Trim() ?? "", item?.SourceExcerpt?.Trim() ?? ""))
@@ -151,7 +77,7 @@ internal sealed class OllamaBulletSuggester(HttpClient http, IOptions<OllamaOpti
             .ToArray();
 
         if (suggestions.Length == 0 && questions.Length == 0)
-            throw new OllamaSuggestionException(OllamaFailure.InvalidResponse);
+            throw new OllamaException(OllamaFailure.InvalidResponse);
 
         return new BulletSuggestions(suggestions, questions);
     }
@@ -159,8 +85,6 @@ internal sealed class OllamaBulletSuggester(HttpClient http, IOptions<OllamaOpti
     private static bool IsSingleLine(string text, int maxLength) =>
         text.Length > 0 && text.Length <= maxLength && !text.Contains('\n') && !text.Contains('\r');
 
-    private sealed record ChatResponse(ChatMessage? Message);
-    private sealed record ChatMessage(string? Content);
     private sealed record ModelOutput(ModelBullet?[]? Suggestions, string?[]? Questions);
     private sealed record ModelBullet(string? Text, string? SourceExcerpt);
 }

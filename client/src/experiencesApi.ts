@@ -1,4 +1,5 @@
 import { apiFetch } from './apiFetch'
+import { requestSuggestions } from './suggestionsApi'
 
 export interface ExperienceFields {
   title: string | null
@@ -93,6 +94,10 @@ export async function saveExperience(experience: ExperienceFields, id?: number):
 
 export async function loadExperienceRender(id: number, signal: AbortSignal): Promise<ExperienceRender> {
   return parseRender(await request(`/${id}/render`, { signal }))
+}
+
+export function suggestExperienceBullets(id: number, signal: AbortSignal) {
+  return requestSuggestions(`/experiences/${id}/render/suggest-bullets`, signal, 'That experience is no longer available.')
 }
 
 export async function saveExperienceRender(id: number, fields: ExperienceRenderFields, approve: boolean): Promise<ExperienceRender> {

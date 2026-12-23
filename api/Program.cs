@@ -26,7 +26,8 @@ builder.Services.AddScoped<ResumeExportService>();
 builder.Services.AddScoped<WorkNoteBulletService>();
 builder.Services.AddScoped<IEntityWriteRules<Course>, CourseWriteRules>();
 builder.Services.AddOptions<OllamaOptions>().BindConfiguration("Ollama");
-builder.Services.AddHttpClient<OllamaBulletSuggester>(client =>
+builder.Services.AddScoped<OllamaBulletSuggester>();
+builder.Services.AddHttpClient<OllamaChatClient>("Ollama", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(90);
     client.MaxResponseContentBufferSize = 128 * 1024;

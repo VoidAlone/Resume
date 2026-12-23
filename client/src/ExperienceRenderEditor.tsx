@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { loadExperienceRender, saveExperienceRender } from './experiencesApi'
+import { BulletSuggestionsPanel, maxBulletLength } from './BulletSuggestionsPanel'
+import { loadExperienceRender, saveExperienceRender, suggestExperienceBullets } from './experiencesApi'
 import type { Experience, ExperienceRender, ExperienceRenderFields } from './experiencesApi'
 import { input, primary, secondary } from './formStyles'
+
+const maxBullets = 20
 
 interface Props {
   experience: Experience
@@ -62,9 +65,9 @@ function RenderForm({ experience, onClose, onSaved, initial }: Props & { initial
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const bullets = form.bullets.split('\n').map((line) => line.trim()).filter(Boolean)
-  const bulletIssue = bullets.length > 20
-    ? 'Use at most 20 bullets.'
-    : bullets.some((bullet) => bullet.length > 500) ? 'Use at most 500 characters per bullet.' : ''
+  const bulletIssue = bullets.length > maxBullets
+    ? `Use at most ${maxBullets} bullets.`
+    : bullets.some((bullet) => bullet.length > maxBulletLength) ? `Use at most ${maxBulletLength} characters per bullet.` : ''
   const canApprove = Boolean(form.title.trim() && form.organization.trim())
 
   function close() {
@@ -132,7 +135,7 @@ function RenderForm({ experience, onClose, onSaved, initial }: Props & { initial
             <label className="text-sm font-medium">Bullets (optional)
               <textarea className={`${input} block resize-y`} rows={6} aria-describedby="resume-bullet-hint" aria-invalid={Boolean(bulletIssue)} value={form.bullets} onChange={(event) => setForm({ ...form, bullets: event.target.value })} />
             </label>
-            <p id="resume-bullet-hint" className="text-sm text-slate-600">One bullet per line, up to 20 bullets and 500 characters per bullet.</p>
+            <p id="resume-bullet-hint" className="text-sm text-slate-600">One bullet per line, up to {maxBullets} bullets and {maxBulletLength} characters per bullet.</p>
             {bulletIssue && <p role="alert" className="text-sm text-red-700">{bulletIssue}</p>}
             {!canApprove && <p className="text-sm text-slate-600">Enter a title and organization to approve this item.</p>}
             <div className="flex flex-wrap items-center gap-4">
@@ -142,6 +145,20 @@ function RenderForm({ experience, onClose, onSaved, initial }: Props & { initial
           </fieldset>
           {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
           <p role="status" className="mt-3 text-sm text-slate-600">{busy ? 'Saving…' : notice}</p>
+          <BulletSuggestionsPanel
+            sourceDescription="Only the saved raw experience description is sent to local Ollama."
+            unavailableHint={experience.description?.trim() ? undefined : 'Add and save a description on the raw experience to suggest bullets.'}
+            generate={(signal) => suggestExperienceBullets(experience.id, signal)}
+            draft={form.bullets}
+            bullets={bullets}
+            maxBullets={maxBullets}
+            validation={bulletIssue}
+            busy={busy}
+            onDraftChange={(nextDraft) => {
+              setForm((current) => ({ ...current, bullets: nextDraft }))
+              setNotice('Suggestion added to draft. Changes are not saved.')
+            }}
+          />
           {saved.approved && (
             <details className="mt-3 rounded-lg border border-slate-200 p-3 text-sm wrap-anywhere">
               <summary className="cursor-pointer font-semibold">Last approved version</summary>

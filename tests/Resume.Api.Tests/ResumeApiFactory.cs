@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Resume.Data;
@@ -16,7 +17,9 @@ namespace Resume.Api.Tests;
 internal sealed class ResumeApiFactory(
     bool useDevelopmentStartup = false,
     string connectionString = "Data Source=:memory:",
-    DirectoryInfo? keys = null) : WebApplicationFactory<Program>
+    DirectoryInfo? keys = null,
+    IReadOnlyDictionary<string, string?>? settings = null,
+    Action<IServiceCollection>? configureServices = null) : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection connection = new(connectionString);
 
@@ -53,6 +56,8 @@ internal sealed class ResumeApiFactory(
             db.Database.EnsureCreated();
         }
         builder.UseEnvironment(useDevelopmentStartup ? "Development" : "Testing");
+        if (settings is not null)
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(settings));
         builder.ConfigureServices(services =>
         {
             if (keys is not null)
@@ -60,6 +65,7 @@ internal sealed class ResumeApiFactory(
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
+            configureServices?.Invoke(services);
         });
     }
 

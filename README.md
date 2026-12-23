@@ -71,10 +71,11 @@ omit it if your model doesn't support that setting. The API defaults to
 `http://127.0.0.1:11434`. Set `Ollama__BaseUrl` if Ollama uses another loopback
 port. Without a model configured, manual drafting and export still work.
 
-**Suggest bullets** sends only the selected note to local Ollama on click.
-Each suggestion shows an excerpt from the note so you can check its wording.
-Adding a suggestion only edits the on-screen draft; saving and approving are
-separate actions. This integration does not change the database schema.
+**Suggest bullets** is available in both the Quick Note and Experience
+editors. On click it sends only the saved note text or raw experience
+description to local Ollama, not the draft. Each suggestion shows an excerpt
+so you can check the claim against the source. Adding a suggestion only edits
+the on-screen draft; saving and approving are separate actions.
 
 ### Using the API directly
 

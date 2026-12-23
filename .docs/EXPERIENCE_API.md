@@ -15,6 +15,7 @@ user's ID.
 | DELETE | `/api/experiences/{id}` | 204 |
 | GET | `/api/experiences/{id}/render` | 200 with the current draft and approved snapshot |
 | PUT | `/api/experiences/{id}/render` | 200 with the updated draft and approved snapshot |
+| POST | `/api/experiences/{id}/render/suggest-bullets` | 200 with suggested bullets and follow-up questions |
 
 Missing entries and entries owned by someone else both return 404. Anonymous
 requests return 401. Field validation failures return 400 with an `errors` map.
@@ -44,6 +45,12 @@ and `bullets` (up to 20 strings of at most 500 characters). With `approve: true`
 it also replaces the approved snapshot and requires title and organization.
 Omitting `approve` or sending `false` only changes the draft. The export reads
 the approved snapshot, never the source or draft.
+
+The suggestion endpoint takes no body. It sends only the owned, saved source
+description to loopback Ollama and returns `{ suggestions: [{ text, sourceExcerpt }], questions: [...] }`.
+A blank description returns 400 before any Ollama call. A matching excerpt
+helps with review but does not prove the full claim. This operation does not
+write to the source, draft, or approved snapshot.
 
 Integration tests exercise the actual HTTP routes and Identity bearer login
 using a separate in-memory SQLite database per test; they do not touch the local
