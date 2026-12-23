@@ -3,6 +3,16 @@ export interface NoteBullets {
   approved: string[]
 }
 
+export interface BulletSuggestion {
+  text: string
+  sourceExcerpt: string
+}
+
+export interface BulletSuggestions {
+  suggestions: BulletSuggestion[]
+  questions: string[]
+}
+
 export interface Contact {
   id: number
   fullName: string | null
@@ -11,7 +21,7 @@ export interface Contact {
 
 const serviceError = 'The resume service is unavailable. Please try again.'
 
-async function request(token: string, path: string, options: RequestInit = {}): Promise<Response> {
+async function request(token: string, path: string, options: RequestInit = {}, suggesting = false): Promise<Response> {
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
@@ -29,6 +39,12 @@ async function request(token: string, path: string, options: RequestInit = {}): 
   if (response.status === 401) {
     throw new Error('Your session has expired. Copy any unsaved text, then sign out and sign in again.')
   }
+  if (suggesting && response.status === 404) throw new Error('This work note is no longer available.')
+  if (suggesting && [502, 503, 504].includes(response.status)) {
+    const problem = await response.json().catch(() => null)
+    const detail = typeof problem?.detail === 'string' ? problem.detail.trim() : ''
+    throw new Error(detail || 'The suggestion service is unavailable. Please try again.')
+  }
   if (response.status === 404) throw new Error('The requested note, approval, or contact is no longer available.')
   if (response.status === 400) {
     const data = await response.json().catch(() => null)
@@ -40,15 +56,32 @@ async function request(token: string, path: string, options: RequestInit = {}): 
   throw new Error(serviceError)
 }
 
+const isBulletList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((text) => typeof text === 'string')
+
 async function readBullets(response: Response): Promise<NoteBullets> {
   const data = await response.json().catch(() => null)
-  const isBulletList = (value: unknown) => Array.isArray(value) && value.every((text) => typeof text === 'string')
   if (!isBulletList(data?.draft) || !isBulletList(data?.approved)) throw new Error(serviceError)
   return data
 }
 
 export async function getBullets(token: string, noteId: number, signal: AbortSignal) {
   return readBullets(await request(token, `/work-notes/${noteId}/bullets`, { signal }))
+}
+
+function isSuggestion(value: unknown): value is BulletSuggestion {
+  return !!value && typeof value === 'object'
+    && 'text' in value && typeof value.text === 'string' && Boolean(value.text.trim())
+    && 'sourceExcerpt' in value && typeof value.sourceExcerpt === 'string' && Boolean(value.sourceExcerpt.trim())
+}
+
+export async function suggestBullets(token: string, noteId: number, signal: AbortSignal): Promise<BulletSuggestions> {
+  const response = await request(token, `/work-notes/${noteId}/bullets/suggest`, { method: 'POST', signal }, true)
+  const data = await response.json().catch(() => null)
+  if (!Array.isArray(data?.suggestions) || !data.suggestions.every(isSuggestion) || !isBulletList(data.questions)) {
+    throw new Error('The suggestion service returned an unexpected response. Please try again.')
+  }
+  return data
 }
 
 export async function saveBullets(token: string, noteId: number, bullets: string[], approve: boolean) {

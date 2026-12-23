@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Resume.Models.ResumeModels;
 using Resume.Services;
 
 namespace Resume.Endpoints;
@@ -14,6 +15,7 @@ internal static class WorkNoteBulletEndpoints
         var group = workNotes.MapGroup("/{id:int}/bullets");
         group.MapGet("/", GetAsync);
         group.MapPut("/", SaveAsync);
+        group.MapPost("/suggest", SuggestAsync);
         group.MapDelete("/approval", RemoveApprovalAsync);
     }
 
@@ -39,6 +41,32 @@ internal static class WorkNoteBulletEndpoints
     private static async Task<IResult> RemoveApprovalAsync(
         int id, ClaimsPrincipal user, WorkNoteBulletService service, CancellationToken ct) =>
         ToResult(await service.RemoveApprovalAsync(id, WorkNoteEndpoints.UserId(user), ct));
+
+    private static async Task<IResult> SuggestAsync(
+        int id, ClaimsPrincipal user, ICrudService<WorkNote> notes, OllamaBulletSuggester suggester, CancellationToken ct)
+    {
+        var note = await notes.GetByIdAsync(id, WorkNoteEndpoints.UserId(user), ct);
+        if (note is null)
+            return Results.NotFound();
+
+        try
+        {
+            return Results.Ok(await suggester.SuggestAsync(note.Text, ct));
+        }
+        catch (OllamaSuggestionException error)
+        {
+            var (status, detail) = error.Failure switch
+            {
+                OllamaFailure.NotConfigured => (503, "Set Ollama__Model and use a loopback Ollama address, then restart the API."),
+                OllamaFailure.Unavailable => (503, "Could not connect to Ollama. Start Ollama and try again."),
+                OllamaFailure.ModelNotFound => (503, "Ollama couldn't find the configured model. Check the exact tag with ollama list."),
+                OllamaFailure.Timeout => (504, "Ollama took too long to respond. Try again once the model has loaded."),
+                OllamaFailure.RejectedRequest => (502, "Ollama couldn't run this request. Check the model, its thinking setting, and the Ollama logs."),
+                _ => (502, "Ollama didn't return usable suggestions or questions. Try again or add more detail to the note.")
+            };
+            return Results.Problem(title: "Couldn't suggest bullets", detail: detail, statusCode: status);
+        }
+    }
 
     private static IResult ToResult(WorkNoteBullets? bullets) =>
         bullets is null ? Results.NotFound() : Results.Ok(bullets);

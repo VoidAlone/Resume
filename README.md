@@ -1,6 +1,6 @@
 # Resume
 
-ASP.NET Core API for storing your resume material and generating printable HTML, with a Vite/React frontend. The workspace lets you capture raw notes, draft and approve bullets, and download a first resume. AI-assisted tailoring is still to come.
+ASP.NET Core API for storing your resume material and generating printable HTML, with a Vite/React frontend. The workspace lets you capture raw notes, draft and approve bullets, and download a first resume. A local Ollama model can optionally suggest bullets.
 
 ## Local development
 
@@ -29,7 +29,27 @@ rough accomplishments, project details, or anything else you want to remember.
 Open **Draft bullets** on a saved note to write and approve resume bullets.
 With a contact selected, you can download an HTML resume that includes the
 approved bullets from that note. The raw note and unapproved drafts never
-appear in the export and aren't sent to an AI service.
+appear in the export.
+
+### Optional: local Ollama suggestions
+
+Start Ollama (`ollama serve` if it isn't already running), then use `ollama list`
+to get the installed model tag. Start or restart ASP.NET with that tag configured.
+For example, with Qwen3:
+
+```sh
+Ollama__Model=qwen3:8b Ollama__Think=false dotnet run --project api --launch-profile http
+```
+
+`Ollama__Think=false` skips the reasoning pass on compatible models like Qwen3;
+omit it if your model doesn't support that setting. The API defaults to
+`http://127.0.0.1:11434`. Set `Ollama__BaseUrl` if Ollama uses another loopback
+port. Without a model configured, manual drafting and export still work.
+
+**Suggest bullets** sends only the selected note to local Ollama on click.
+Each suggestion shows an excerpt from the note so you can check its wording.
+Adding a suggestion only edits the on-screen draft; saving and approving are
+separate actions. This integration does not change the database schema.
 
 ### Using the API directly
 

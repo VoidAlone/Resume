@@ -23,6 +23,17 @@ builder.Services.AddScoped<ExperienceService>();
 builder.Services.AddScoped<ResumeExportService>();
 builder.Services.AddScoped<WorkNoteBulletService>();
 builder.Services.AddScoped<IEntityWriteRules<Course>, CourseWriteRules>();
+builder.Services.AddOptions<OllamaOptions>().BindConfiguration("Ollama");
+builder.Services.AddHttpClient<OllamaBulletSuggester>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(90);
+    client.MaxResponseContentBufferSize = 128 * 1024;
+})
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseProxy = false
+    });
 
 builder.Services.AddOpenApi();
 
