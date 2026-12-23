@@ -46,22 +46,22 @@ internal static class WorkNoteEndpoints
     private static async Task<IResult> CreateAsync(
         WorkNoteRequest request, ClaimsPrincipal user, ICrudService<WorkNote> notes, CancellationToken ct)
     {
-        var text = request.Text?.Trim();
-        if (Validate(text) is { } problem)
+        var entry = Normalize(request);
+        if (Validate(entry) is { } problem)
             return problem;
 
-        var created = await notes.CreateAsync(new WorkNote { Text = text! }, UserId(user), ct);
+        var created = await notes.CreateAsync(entry, UserId(user), ct);
         return Results.CreatedAtRoute(GetByIdRoute, new { id = created.Id }, ToResponse(created));
     }
 
     private static async Task<IResult> UpdateAsync(
         int id, WorkNoteRequest request, ClaimsPrincipal user, ICrudService<WorkNote> notes, CancellationToken ct)
     {
-        var text = request.Text?.Trim();
-        if (Validate(text) is { } problem)
+        var entry = Normalize(request);
+        if (Validate(entry) is { } problem)
             return problem;
 
-        var updated = await notes.UpdateAsync(id, new WorkNote { Text = text! }, UserId(user), ct);
+        var updated = await notes.UpdateAsync(id, entry, UserId(user), ct);
         return updated is null ? Results.NotFound() : Results.Ok(ToResponse(updated));
     }
 
@@ -69,20 +69,32 @@ internal static class WorkNoteEndpoints
         int id, ClaimsPrincipal user, ICrudService<WorkNote> notes, CancellationToken ct) =>
         await notes.DeleteAsync(id, UserId(user), ct) ? Results.NoContent() : Results.NotFound();
 
-    private static IResult? Validate(string? text)
+    private static WorkNote Normalize(WorkNoteRequest request) => new()
     {
-        var error = text switch
+        Title = string.IsNullOrWhiteSpace(request.Title) ? null : request.Title.Trim(),
+        Text = request.Text?.Trim() ?? string.Empty
+    };
+
+    private static IResult? Validate(WorkNote note)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (note.Title is { Length: > WorkNote.MaxTitleLength })
+            errors["title"] = [$"Use at most {WorkNote.MaxTitleLength:N0} characters."];
+
+        var textError = note.Text switch
         {
-            null or "" => "Write something before saving.",
+            "" => "Write something before saving.",
             { Length: > WorkNote.MaxTextLength } => $"Use at most {WorkNote.MaxTextLength:N0} characters.",
             _ => null
         };
-        return error is null ? null : Results.ValidationProblem(new Dictionary<string, string[]> { ["text"] = [error] });
+        if (textError is not null)
+            errors["text"] = [textError];
+        return errors.Count == 0 ? null : Results.ValidationProblem(errors);
     }
 
     internal static string UserId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
-    private static WorkNoteResponse ToResponse(WorkNote note) => new(note.Id, note.Text);
+    private static WorkNoteResponse ToResponse(WorkNote note) => new(note.Id, note.Text, note.Title);
 }
 
-internal sealed record WorkNoteRequest(string? Text);
-internal sealed record WorkNoteResponse(int Id, string Text);
+internal sealed record WorkNoteRequest(string? Text, string? Title);
+internal sealed record WorkNoteResponse(int Id, string Text, string? Title);

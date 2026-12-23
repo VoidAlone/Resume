@@ -13,6 +13,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services
 	.AddIdentityApiEndpoints<User>()
 	.AddEntityFrameworkStores<AppDbContext>();
+builder.AddBrowserSessions();
 
 builder.Services.AddAuthorization();
 
@@ -50,12 +51,14 @@ if (app.Environment.IsDevelopment())
 
 // Middleware
 app.UseHttpsRedirection();
+app.UseBrowserSessionProtection();
 app.UseAuthentication();
 app.UseAuthorization();
 
 // Endpoints
-app.MapGroup("/api/auth")
-	.MapIdentityApi<User>();
+var auth = app.MapGroup("/api/auth");
+auth.MapIdentityApi<User>();
+auth.MapBrowserSessions();
 app.MapUserCrudRoutes();
 app.MapExperienceEndpoints();
 app.MapWorkNoteEndpoints();

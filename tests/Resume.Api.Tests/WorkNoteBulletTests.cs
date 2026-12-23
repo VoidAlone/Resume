@@ -13,7 +13,7 @@ public sealed class WorkNoteBulletTests
         using var owner = await app.CreateAuthenticatedClientAsync();
         using var other = await app.CreateAuthenticatedClientAsync();
         var contact = await AddAsync(owner, "contacts", new { fullName = "Ada Example" });
-        var note = await AddAsync(owner, "work-notes", new { text = "Private source note" });
+        var note = await AddAsync(owner, "work-notes", new { title = "Private note title", text = "Private source note" });
         var otherContact = await AddAsync(other, "contacts", new { fullName = "Other Person" });
         var reviewPath = $"/api/work-notes/{note}/bullets";
         var exportPath = $"/api/resumes/render?contactId={contact}&workNoteId={note}";
@@ -38,6 +38,7 @@ public sealed class WorkNoteBulletTests
         var html = await owner.GetStringAsync(exportPath);
         Assert.Contains("Developed &lt;lab materials&gt;.", html);
         Assert.DoesNotContain("Revision not yet approved", html);
+        Assert.DoesNotContain("Private note title", html);
         Assert.DoesNotContain("Private source note", html);
         Assert.DoesNotContain("Selected Accomplishments", await owner.GetStringAsync($"/api/resumes/render?contactId={contact}"));
 

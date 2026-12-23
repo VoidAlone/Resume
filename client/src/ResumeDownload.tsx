@@ -4,7 +4,7 @@ import { createContact, fetchResumeHtml, listContacts } from './bulletFlowApi'
 import type { Contact } from './bulletFlowApi'
 import { input, primary, secondary } from './formStyles'
 
-export function ResumeDownload({ token, noteId, disabled }: { token: string; noteId: number; disabled: boolean }) {
+export function ResumeDownload({ noteId, disabled }: { noteId: number; disabled: boolean }) {
   const [contacts, setContacts] = useState<Contact[] | null>(null)
   const [contactId, setContactId] = useState<number>()
   const [fullName, setFullName] = useState('')
@@ -16,7 +16,7 @@ export function ResumeDownload({ token, noteId, disabled }: { token: string; not
 
   useEffect(() => {
     const controller = new AbortController()
-    listContacts(token, controller.signal).then(
+    listContacts(controller.signal).then(
       (result) => {
         if (controller.signal.aborted) return
         setContacts(result)
@@ -25,7 +25,7 @@ export function ResumeDownload({ token, noteId, disabled }: { token: string; not
       (cause: Error) => { if (!controller.signal.aborted) setLoadError(cause.message) },
     )
     return () => controller.abort()
-  }, [token, loadAttempt])
+  }, [loadAttempt])
 
   async function saveContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -33,7 +33,7 @@ export function ResumeDownload({ token, noteId, disabled }: { token: string; not
     setError('')
     setBusy(true)
     try {
-      const contact = await createContact(token, fullName.trim(), email.trim())
+      const contact = await createContact(fullName.trim(), email.trim())
       setContacts([contact])
       setContactId(contact.id)
     } catch (cause) {
@@ -48,7 +48,7 @@ export function ResumeDownload({ token, noteId, disabled }: { token: string; not
     setError('')
     setBusy(true)
     try {
-      const html = await fetchResumeHtml(token, noteId, contactId)
+      const html = await fetchResumeHtml(noteId, contactId)
       const url = URL.createObjectURL(html)
       try {
         const link = document.createElement('a')
@@ -70,7 +70,7 @@ export function ResumeDownload({ token, noteId, disabled }: { token: string; not
   return (
     <section className="mt-6 border-t border-slate-200 pt-5" aria-labelledby="export-resume">
       <h3 id="export-resume" className="font-semibold">Export resume</h3>
-      <p className="mt-1 text-sm text-slate-600">The HTML download uses this note’s approved bullets, not the draft.</p>
+      <p className="mt-1 text-sm text-slate-600">The HTML download includes saved experience and this note’s approved bullets, not the raw note or draft.</p>
       {loadError ? (
         <>
           <p role="alert" className="mt-2 text-sm text-red-700">{loadError}</p>

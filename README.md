@@ -21,15 +21,38 @@ npm run dev
 Open the URL Vite prints (usually `http://localhost:5173`). Vite forwards `/api`
 to the loopback API on port `5212`. Use the **`http`** launch profile for this
 workflow: the `https` profile redirects the API's HTTP requests to a different port.
-Sign-in tokens are kept in React state only, so a reload signs you out.
 Run `npm run build` from `client/` to build the frontend.
 
-Work notes are private to your account and stored in SQLite. They can be
-rough accomplishments, project details, or anything else you want to remember.
-Open **Draft bullets** on a saved note to write and approve resume bullets.
-With a contact selected, you can download an HTML resume that includes the
-approved bullets from that note. The raw note and unapproved drafts never
-appear in the export.
+### Browser sessions
+
+Sign-in uses a 14-day HttpOnly, SameSite=Strict cookie. Reloading the browser
+or restarting the API won't sign you out as long as the SQLite database and
+ASP.NET Core Data Protection key ring are kept. There are no auth tokens in
+browser local storage. **Sign out** clears the browser cookie.
+
+For local development, ASP.NET Core normally stores keys in your user profile
+(`~/.aspnet/DataProtection-Keys` on Linux). For a service or container, set
+`DataProtection__KeyDirectory` to an absolute, persistent directory **outside
+the checkout**, accessible only to the app's account. Protect the keys at rest;
+they and the database are sensitive and should never be committed. Keep real
+secrets in environment variables or a deployment secret store, not in tracked
+settings. Serve the deployed frontend and `/api` on the same HTTPS origin; the
+HTTP exception is for local development only. Cookie-authenticated writes
+require `X-Resume-Request: 1`; don't enable cross-origin access to those routes.
+
+### Collecting résumé material
+
+Use **+ Add → Quick note** for rough accomplishments, project details, or
+anything else you want to remember. Notes are private to your account and can
+have an optional title. Open **Draft bullets** on a saved note to write and
+approve resume bullets. With a contact selected, you can download an HTML
+resume that includes the approved bullets from that note. The title, raw text,
+and unapproved drafts never appear in the export.
+
+Use **+ Add → Experience** for a role you want in your resume inventory. Give it
+a title and organization; dates and description are optional. You can reopen
+and edit it later. Saved experience feeds the export directly, so keep private
+scratch text in quick notes.
 
 ### Optional: local Ollama suggestions
 

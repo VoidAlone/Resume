@@ -10,7 +10,8 @@
   include approved bullets from one explicitly selected work note. Saved
   resume variants, inventory-wide selections, and job-specific ranking are
   not modeled yet.
-- **Work note:** Raw material kept separately from the structured inventory.
+- **Work note:** Private raw material with an optional title, kept separately
+  from the structured inventory. Neither the title nor the raw text is exported.
   Its bullet draft and last approved bullets are stored separately, so editing
   a draft doesn't change what appears in the next export.
 - **Education:** An institution with an optional credential, field of study,

@@ -1,3 +1,5 @@
+import { apiFetch } from './apiFetch'
+
 interface Credentials {
   email: string
   password: string
@@ -5,7 +7,6 @@ interface Credentials {
 
 export interface Session {
   email: string
-  accessToken: string
 }
 
 const serviceError = 'The sign-in service is unavailable. Please try again.'
@@ -20,10 +21,8 @@ const passwordRequirements: Record<string, string> = {
 
 async function postAuth(path: string, credentials: Credentials): Promise<Response> {
   try {
-    return await fetch(`/api/auth/${path}`, {
+    return await apiFetch(`/auth/${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'omit',
       body: JSON.stringify(credentials),
     })
   } catch {
@@ -32,17 +31,29 @@ async function postAuth(path: string, credentials: Credentials): Promise<Respons
 }
 
 export async function signIn(credentials: Credentials): Promise<Session> {
-  const response = await postAuth('login?useCookies=false', credentials)
+  const response = await postAuth('login?useCookies=true', credentials)
   if (response.status === 400 || response.status === 401 || response.status === 403) {
     throw new Error('Could not sign in with that email and password.')
   }
   if (!response.ok) throw new Error(serviceError)
 
+  const session = await loadSession()
+  if (!session) throw new Error('Could not start a session. Check that cookies are enabled and try again.')
+  return session
+}
+
+export async function loadSession(signal?: AbortSignal): Promise<Session | null> {
+  const response = await apiFetch('/auth/session', { signal })
+  if (response.status === 401) return null
+  if (!response.ok) throw new Error(serviceError)
   const data = await response.json().catch(() => null)
-  if (typeof data?.accessToken !== 'string' || !data.accessToken) {
-    throw new Error(serviceError)
-  }
-  return { email: credentials.email, accessToken: data.accessToken }
+  if (typeof data?.email !== 'string' || !data.email) throw new Error(serviceError)
+  return { email: data.email }
+}
+
+export async function endSession(): Promise<void> {
+  const response = await apiFetch('/auth/logout', { method: 'POST' })
+  if (!response.ok) throw new Error('Could not sign out. Please try again.')
 }
 
 export async function register(credentials: Credentials): Promise<void> {

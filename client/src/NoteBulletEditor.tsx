@@ -9,7 +9,7 @@ const maxBullets = 6
 const maxBulletLength = 500
 const normalizeBullet = (text: string) => text.replace(/\s+/g, ' ').toLowerCase()
 
-export function NoteBulletEditor({ token, note, onClose }: { token: string; note: WorkNote; onClose: () => void }) {
+export function NoteBulletEditor({ note, onClose }: { note: WorkNote; onClose: () => void }) {
   const [saved, setSaved] = useState<NoteBullets | null>(null)
   const [draft, setDraft] = useState('')
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -30,7 +30,7 @@ export function NoteBulletEditor({ token, note, onClose }: { token: string; note
 
   useEffect(() => {
     const controller = new AbortController()
-    getBullets(token, note.id, controller.signal).then(
+    getBullets(note.id, controller.signal).then(
       (result) => {
         if (controller.signal.aborted) return
         setSaved(result)
@@ -39,7 +39,7 @@ export function NoteBulletEditor({ token, note, onClose }: { token: string; note
       (cause: Error) => { if (!controller.signal.aborted) setError(cause.message) },
     )
     return () => controller.abort()
-  }, [token, note.id, loadAttempt])
+  }, [note.id, loadAttempt])
 
   useEffect(() => () => {
     suggestionRequest.current?.abort()
@@ -53,7 +53,7 @@ export function NoteBulletEditor({ token, note, onClose }: { token: string; note
     setSuggestionError('')
     setSuggesting(true)
     try {
-      const result = await suggestBullets(token, note.id, controller.signal)
+      const result = await suggestBullets(note.id, controller.signal)
       if (!controller.signal.aborted) setSuggestions(result)
     } catch (cause) {
       if (!controller.signal.aborted) {
@@ -92,8 +92,8 @@ export function NoteBulletEditor({ token, note, onClose }: { token: string; note
     setBusy(true)
     try {
       const result = action === 'remove'
-        ? await removeApproval(token, note.id)
-        : await saveBullets(token, note.id, bullets, action === 'approve')
+        ? await removeApproval(note.id)
+        : await saveBullets(note.id, bullets, action === 'approve')
       setSaved(result)
       if (action !== 'remove') setDraft(result.draft.join('\n'))
       setNotice(action === 'remove' ? 'Approval removed.' : action === 'approve' ? 'Bullets approved and draft saved.' : 'Draft saved.')
@@ -106,10 +106,11 @@ export function NoteBulletEditor({ token, note, onClose }: { token: string; note
 
   return (
     <>
-      <button type="button" className={secondary} onClick={close} disabled={busy}>Back to work notes</button>
+      <button type="button" className={secondary} onClick={close} disabled={busy}>Back to notes &amp; experience</button>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight">Draft bullets</h1>
       <section className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4" aria-labelledby="source-note">
         <h2 id="source-note" className="text-sm font-semibold">Original work note</h2>
+        {note.title && <p className="mt-2 text-sm font-semibold wrap-anywhere">{note.title}</p>}
         <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">{note.text}</p>
       </section>
       {saved && (
@@ -200,7 +201,7 @@ export function NoteBulletEditor({ token, note, onClose }: { token: string; note
                 {saved.approved.map((bullet, i) => <li key={i}>{bullet}</li>)}
               </ul>
               <button type="button" className={`${secondary} mt-3`} disabled={busy} onClick={() => update('remove')}>Remove approval</button>
-              <ResumeDownload token={token} noteId={note.id} disabled={busy} />
+              <ResumeDownload noteId={note.id} disabled={busy} />
             </>
           ) : (
             <p className="mt-1 text-sm text-slate-600">Approve at least one bullet to export this note.</p>

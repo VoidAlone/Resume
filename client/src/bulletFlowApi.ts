@@ -1,3 +1,5 @@
+import { apiFetch } from './apiFetch'
+
 export interface NoteBullets {
   draft: string[]
   approved: string[]
@@ -21,17 +23,10 @@ export interface Contact {
 
 const serviceError = 'The resume service is unavailable. Please try again.'
 
-async function request(token: string, path: string, options: RequestInit = {}, suggesting = false): Promise<Response> {
+async function request(path: string, options: RequestInit = {}, suggesting = false): Promise<Response> {
   let response: Response
   try {
-    response = await fetch(`/api${path}`, {
-      ...options,
-      credentials: 'omit',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      },
-    })
+    response = await apiFetch(path, options)
   } catch {
     throw new Error('Could not reach the server. Check your connection and try again.')
   }
@@ -65,8 +60,8 @@ async function readBullets(response: Response): Promise<NoteBullets> {
   return data
 }
 
-export async function getBullets(token: string, noteId: number, signal: AbortSignal) {
-  return readBullets(await request(token, `/work-notes/${noteId}/bullets`, { signal }))
+export async function getBullets(noteId: number, signal: AbortSignal) {
+  return readBullets(await request(`/work-notes/${noteId}/bullets`, { signal }))
 }
 
 function isSuggestion(value: unknown): value is BulletSuggestion {
@@ -75,8 +70,8 @@ function isSuggestion(value: unknown): value is BulletSuggestion {
     && 'sourceExcerpt' in value && typeof value.sourceExcerpt === 'string' && Boolean(value.sourceExcerpt.trim())
 }
 
-export async function suggestBullets(token: string, noteId: number, signal: AbortSignal): Promise<BulletSuggestions> {
-  const response = await request(token, `/work-notes/${noteId}/bullets/suggest`, { method: 'POST', signal }, true)
+export async function suggestBullets(noteId: number, signal: AbortSignal): Promise<BulletSuggestions> {
+  const response = await request(`/work-notes/${noteId}/bullets/suggest`, { method: 'POST', signal }, true)
   const data = await response.json().catch(() => null)
   if (!Array.isArray(data?.suggestions) || !data.suggestions.every(isSuggestion) || !isBulletList(data.questions)) {
     throw new Error('The suggestion service returned an unexpected response. Please try again.')
@@ -84,15 +79,15 @@ export async function suggestBullets(token: string, noteId: number, signal: Abor
   return data
 }
 
-export async function saveBullets(token: string, noteId: number, bullets: string[], approve: boolean) {
-  return readBullets(await request(token, `/work-notes/${noteId}/bullets`, {
+export async function saveBullets(noteId: number, bullets: string[], approve: boolean) {
+  return readBullets(await request(`/work-notes/${noteId}/bullets`, {
     method: 'PUT',
     body: JSON.stringify({ bullets, approve }),
   }))
 }
 
-export async function removeApproval(token: string, noteId: number) {
-  return readBullets(await request(token, `/work-notes/${noteId}/bullets/approval`, { method: 'DELETE' }))
+export async function removeApproval(noteId: number) {
+  return readBullets(await request(`/work-notes/${noteId}/bullets/approval`, { method: 'DELETE' }))
 }
 
 function isContact(value: unknown): value is Contact {
@@ -102,14 +97,14 @@ function isContact(value: unknown): value is Contact {
     && 'email' in value && (value.email === null || typeof value.email === 'string')
 }
 
-export async function listContacts(token: string, signal: AbortSignal): Promise<Contact[]> {
-  const data = await (await request(token, '/contacts', { signal })).json().catch(() => null)
+export async function listContacts(signal: AbortSignal): Promise<Contact[]> {
+  const data = await (await request('/contacts', { signal })).json().catch(() => null)
   if (!Array.isArray(data) || !data.every(isContact)) throw new Error(serviceError)
   return data.filter((contact) => contact.fullName?.trim())
 }
 
-export async function createContact(token: string, fullName: string, email: string): Promise<Contact> {
-  const data = await (await request(token, '/contacts', {
+export async function createContact(fullName: string, email: string): Promise<Contact> {
+  const data = await (await request('/contacts', {
     method: 'POST',
     body: JSON.stringify({ fullName, ...(email ? { email } : {}) }),
   })).json().catch(() => null)
@@ -117,8 +112,8 @@ export async function createContact(token: string, fullName: string, email: stri
   return data
 }
 
-export async function fetchResumeHtml(token: string, noteId: number, contactId: number): Promise<Blob> {
-  const response = await request(token, `/resumes/render?contactId=${contactId}&workNoteId=${noteId}`)
+export async function fetchResumeHtml(noteId: number, contactId: number): Promise<Blob> {
+  const response = await request(`/resumes/render?contactId=${contactId}&workNoteId=${noteId}`)
   if (response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'text/html') {
     throw new Error('The server did not return a resume document. Please try again.')
   }

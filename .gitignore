@@ -5,6 +5,13 @@
 
 # dotenv files
 .env
+.env.*
+!.env.example
+
+# Local credentials and ASP.NET Data Protection keys
+secrets.json
+.data-protection-keys/
+key-????????-????-????-????-????????????.xml
 
 # User-specific files
 *.rsuser
@@ -480,7 +487,12 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
-/api/Data/resume.db
-/api/Data/resume.db-shm
-/api/Data/resume.db-wal
-/api/cookies.txt
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
+cookies.txt

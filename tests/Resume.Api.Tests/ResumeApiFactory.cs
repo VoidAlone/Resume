@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -12,9 +13,12 @@ using Resume.Data;
 
 namespace Resume.Api.Tests;
 
-internal sealed class ResumeApiFactory(bool useDevelopmentStartup = false) : WebApplicationFactory<Program>
+internal sealed class ResumeApiFactory(
+    bool useDevelopmentStartup = false,
+    string connectionString = "Data Source=:memory:",
+    DirectoryInfo? keys = null) : WebApplicationFactory<Program>
 {
-    private readonly SqliteConnection connection = new("Data Source=:memory:");
+    private readonly SqliteConnection connection = new(connectionString);
 
     public HttpClient CreateHttpsClient() => CreateClient(new() { BaseAddress = new Uri("https://localhost") });
 
@@ -51,6 +55,8 @@ internal sealed class ResumeApiFactory(bool useDevelopmentStartup = false) : Web
         builder.UseEnvironment(useDevelopmentStartup ? "Development" : "Testing");
         builder.ConfigureServices(services =>
         {
+            if (keys is not null)
+                services.AddDataProtection().PersistKeysToFileSystem(keys);
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
