@@ -15,10 +15,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 	public DbSet<Project> Projects => Set<Project>();
 	public DbSet<Skill> Skills => Set<Skill>();
 	public DbSet<Certificate> Certificates => Set<Certificate>();
+	public DbSet<WorkNote> WorkNotes => Set<WorkNote>();
 
 	protected override void OnModelCreating(ModelBuilder builder)
 	{
 		base.OnModelCreating(builder);
+
+		builder.Entity<WorkNote>()
+			.HasOne<User>()
+			.WithMany()
+			.HasForeignKey(note => note.UserId)
+			.OnDelete(DeleteBehavior.Cascade);
 
 		builder.Entity<Education>()
 			.HasMany(education => education.Courses)

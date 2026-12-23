@@ -46,6 +46,7 @@ app.MapGroup("/api/auth")
 	.MapIdentityApi<User>();
 app.MapUserCrudRoutes();
 app.MapExperienceEndpoints();
+app.MapWorkNoteEndpoints();
 app.MapResumeExport();
 
 app.Run();

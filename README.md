@@ -1,6 +1,6 @@
 # Resume
 
-ASP.NET Core API for storing your resume material and generating printable HTML, with a Vite/React frontend. The frontend currently supports account registration and sign-in. The editor and AI-assisted tailoring are still to come.
+ASP.NET Core API for storing your resume material and generating printable HTML, with a Vite/React frontend. The client supports accounts and a workspace for saving, editing, and deleting raw work notes. Resume editing and AI-assisted tailoring are still to come.
 
 ## Local development
 
@@ -23,6 +23,10 @@ to the loopback API on port `5212`. Use the **`http`** launch profile for this
 workflow: the `https` profile redirects the API's HTTP requests to a different port.
 Sign-in tokens are kept in React state only, so a reload signs you out.
 Run `npm run build` from `client/` to build the frontend.
+
+Work notes are private to your account and stored in SQLite. They can be
+rough accomplishments, project details, or anything else you want to remember.
+They don't appear in resume exports and aren't sent to an AI service yet.
 
 ### Using the API directly
 
