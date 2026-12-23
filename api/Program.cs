@@ -20,6 +20,7 @@ builder.Services.AddScoped(
 		typeof(ICrudService<>),
 		typeof(UserOwnedCrudService<>));
 builder.Services.AddScoped<ExperienceService>();
+builder.Services.AddScoped<ResumeExportService>();
 
 builder.Services.AddOpenApi();
 
@@ -44,6 +45,7 @@ app.MapGroup("/api/auth")
 	.MapIdentityApi<User>();
 app.MapUserCrudRoutes();
 app.MapExperienceEndpoints();
+app.MapResumeExport();
 
 app.Run();
 

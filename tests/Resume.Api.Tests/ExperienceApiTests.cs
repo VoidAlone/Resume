@@ -1,27 +1,18 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Resume.Data;
 using Resume.DTOs;
 
 namespace Resume.Api.Tests;
 
 public sealed class ExperienceApiTests : IDisposable
 {
-    private readonly ExperienceApiFactory factory = new();
+    private readonly ResumeApiFactory factory = new();
 
     [Fact]
     public async Task Development_startup_migrates_a_fresh_database()
     {
-        using var development = new ExperienceApiFactory(useDevelopmentStartup: true);
+        using var development = new ResumeApiFactory(useDevelopmentStartup: true);
         using var client = development.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
         using var response = await client.PostAsJsonAsync("/api/auth/register",
             new { email = "startup@example.com", password = "Test-password-123!" });
@@ -153,46 +144,8 @@ public sealed class ExperienceApiTests : IDisposable
         Assert.Empty((await other.GetFromJsonAsync<ExperienceResponse[]>("/api/experiences"))!);
     }
 
-    private async Task<HttpClient> LoginAsync()
-    {
-        var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
-        var credentials = new { email = $"{Guid.NewGuid():N}@example.com", password = "Test-password-123!" };
-        (await client.PostAsJsonAsync("/api/auth/register", credentials)).EnsureSuccessStatusCode();
-        var login = await client.PostAsJsonAsync("/api/auth/login", credentials);
-        login.EnsureSuccessStatusCode();
-        var token = await login.Content.ReadFromJsonAsync<JsonElement>();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.GetProperty("accessToken").GetString());
-        return client;
-    }
+    private Task<HttpClient> LoginAsync() => factory.CreateAuthenticatedClientAsync();
 
     private static ExperienceRequest ValidRequest() => new() { Title = "Instructor", Organization = "UVU" };
     public void Dispose() => factory.Dispose();
-}
-
-internal sealed class ExperienceApiFactory(bool useDevelopmentStartup = false) : WebApplicationFactory<Program>
-{
-    private readonly SqliteConnection connection = new("Data Source=:memory:");
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        connection.Open();
-        if (!useDevelopmentStartup)
-        {
-            using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
-            db.Database.EnsureCreated();
-        }
-        builder.UseEnvironment(useDevelopmentStartup ? "Development" : "Testing");
-        builder.ConfigureServices(services =>
-        {
-            services.RemoveAll<DbContextOptions<AppDbContext>>();
-            services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-            services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
-        });
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-        if (disposing) connection.Dispose();
-    }
 }
