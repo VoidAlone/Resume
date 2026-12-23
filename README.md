@@ -1,17 +1,45 @@
 # Resume
 
-ASP.NET Core API for storing your resume material and generating printable HTML. The frontend and job-tailoring flow are not implemented yet.
+ASP.NET Core API for storing your resume material and generating printable HTML, with a Vite/React frontend. The frontend currently supports account registration and sign-in. The editor and AI-assisted tailoring are still to come.
 
 ## Local development
 
-With the .NET 10 SDK installed, run from the repository root:
+With the .NET 10 SDK and Node.js 22.12+ installed, start the API from the repository root:
+
+```sh
+dotnet run --project api --launch-profile http
+```
+
+In a second terminal:
+
+```sh
+cd client
+npm ci
+npm run dev
+```
+
+Open the URL Vite prints (usually `http://localhost:5173`). Vite forwards `/api`
+to the loopback API on port `5212`. Use the **`http`** launch profile for this
+workflow: the `https` profile redirects the API's HTTP requests to a different port.
+Sign-in tokens are kept in React state only, so a reload signs you out.
+Run `npm run build` from `client/` to build the frontend.
+
+### Using the API directly
+
+For direct HTTPS access, stop the HTTP-only API and run:
 
 ```sh
 dotnet dev-certs https --trust
 dotnet run --project api --launch-profile https
 ```
 
-The HTTPS profile serves the API at `https://localhost:7087`. In Development, startup applies the EF Core migrations to the configured SQLite database before adding sample users, so a clean checkout needs no manual schema setup. Outside Development, the API neither migrates nor seeds on startup: configure `ConnectionStrings__DefaultConnection` and apply migrations as a deployment step before starting the app.
+The HTTPS profile serves the API at `https://localhost:7087`. In either
+Development profile, startup applies the EF Core migrations to the configured
+SQLite database before adding sample users. Outside Development, the API neither
+migrates nor seeds on startup: configure `ConnectionStrings__DefaultConnection`
+and apply migrations before starting the app. If you deploy the built client,
+serve it with `/api` routed to ASP.NET on the same origin; the Vite proxy is
+development-only.
 
 Register and log in under `/api/auth`. For bearer tokens, send `POST /api/auth/login?useCookies=false`, then send the returned `accessToken` in the `Authorization: Bearer …` header. See the [Experience API contract](docs/EXPERIENCE_API.md) for the first user-facing slice.
 

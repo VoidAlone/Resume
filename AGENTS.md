@@ -2,7 +2,8 @@
 
 ## Project
 - Resume project with an ASP.NET Core API in `api/`.
-- Frontend with tailwind and typescript 
+- Vite/React frontend in `client/`, using TypeScript and Tailwind CSS.
+- Favor low-friction capture of raw work and experience notes over exhaustive entry forms.
 - Use this file as the first-stop context for future coding sessions.
 - Will use AI to curate bullets based on job posting and user's experience entries
 - May rank different resume entries for relevance to job posting
@@ -29,6 +30,7 @@
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Run API: `dotnet run --project api`
+- Run frontend: start the API with `dotnet run --project api --launch-profile http`, then `npm ci` and `npm run dev` in `client/`.
 
 ## Notes For Agents
 - Check the current codebase conventions before adding new structure.
