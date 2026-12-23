@@ -19,15 +19,19 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped(
 		typeof(ICrudService<>),
 		typeof(UserOwnedCrudService<>));
+builder.Services.AddScoped<ExperienceService>();
 
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    await SeedUsers.InitializeAsync(db);
 }
 
 // Middleware
@@ -39,12 +43,9 @@ app.UseAuthorization();
 app.MapGroup("/api/auth")
 	.MapIdentityApi<User>();
 app.MapUserCrudRoutes();
-
-// Seed
-using (var scope = app.Services.CreateScope()){
-	var services = scope.ServiceProvider;
-	SeedUsers.Initialize(services);
-}
+app.MapExperienceEndpoints();
 
 app.Run();
+
+public partial class Program { }
 

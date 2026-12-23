@@ -24,9 +24,6 @@ public static class UserCrudEndpoints
 		app.MapGroup("/api/education")
 			.MapUserCrudEndpoints<Education>();
 
-		app.MapGroup("/api/experiences")
-			.MapUserCrudEndpoints<Experience>();
-
 		app.MapGroup("/api/profiles")
 			.MapUserCrudEndpoints<Profile>();
 

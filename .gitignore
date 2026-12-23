@@ -481,3 +481,6 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 /api/Data/resume.db
+/api/Data/resume.db-shm
+/api/Data/resume.db-wal
+/api/cookies.txt
