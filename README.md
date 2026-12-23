@@ -49,10 +49,12 @@ approve resume bullets. With a contact selected, you can download an HTML
 resume that includes the approved bullets from that note. The title, raw text,
 and unapproved drafts never appear in the export.
 
-Use **+ Add → Experience** for a role you want in your resume inventory. Give it
-a title and organization; dates and description are optional. You can reopen
-and edit it later. Saved experience feeds the export directly, so keep private
-scratch text in quick notes.
+Use **+ Add → Experience** to save the raw details of a role. Give it a title
+and organization; dates and description are optional. Open **Draft resume
+item** to write a separate render alongside those details. Approve a render
+to include it in HTML exports; saving a draft or editing the raw details
+won't change the last approved version. Existing experience starts as
+**Needs review** and stays out of exports until approved.
 
 ### Optional: local Ollama suggestions
 

@@ -4,7 +4,7 @@ import { createContact, fetchResumeHtml, listContacts } from './bulletFlowApi'
 import type { Contact } from './bulletFlowApi'
 import { input, primary, secondary } from './formStyles'
 
-export function ResumeDownload({ noteId, disabled }: { noteId: number; disabled: boolean }) {
+export function ResumeDownload({ noteId, disabled }: { noteId?: number; disabled: boolean }) {
   const [contacts, setContacts] = useState<Contact[] | null>(null)
   const [contactId, setContactId] = useState<number>()
   const [fullName, setFullName] = useState('')
@@ -48,7 +48,7 @@ export function ResumeDownload({ noteId, disabled }: { noteId: number; disabled:
     setError('')
     setBusy(true)
     try {
-      const html = await fetchResumeHtml(noteId, contactId)
+      const html = await fetchResumeHtml(contactId, noteId)
       const url = URL.createObjectURL(html)
       try {
         const link = document.createElement('a')
@@ -70,7 +70,11 @@ export function ResumeDownload({ noteId, disabled }: { noteId: number; disabled:
   return (
     <section className="mt-6 border-t border-slate-200 pt-5" aria-labelledby="export-resume">
       <h3 id="export-resume" className="font-semibold">Export resume</h3>
-      <p className="mt-1 text-sm text-slate-600">The HTML download includes saved experience and this note’s approved bullets, not the raw note or draft.</p>
+      <p className="mt-1 text-sm text-slate-600">
+        {noteId === undefined
+          ? 'Download approved experience items without quick-note bullets. Raw experience and drafts are not included.'
+          : 'The HTML download includes approved experience items and this note’s approved bullets, not raw source text or drafts.'}
+      </p>
       {loadError ? (
         <>
           <p role="alert" className="mt-2 text-sm text-red-700">{loadError}</p>

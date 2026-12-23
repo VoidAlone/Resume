@@ -21,6 +21,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 	{
 		base.OnModelCreating(builder);
 
+		builder.Entity<ExperienceRender>()
+			.ToTable("ExperienceRenders")
+			.HasIndex(render => new { render.ExperienceId, render.Slot })
+			.IsUnique();
+
+		builder.Entity<Experience>()
+			.HasMany(experience => experience.Renders)
+			.WithOne()
+			.HasForeignKey(render => render.ExperienceId)
+			.OnDelete(DeleteBehavior.Cascade);
+
 		builder.Entity<WorkNote>()
 			.HasOne<User>()
 			.WithMany()

@@ -297,6 +297,33 @@ namespace Resume.Migrations
                     b.ToTable("Experiences");
                 });
 
+            modelBuilder.Entity("Resume.Models.ResumeModels.ExperienceRender", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApprovedJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DraftJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExperienceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Slot")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExperienceId", "Slot")
+                        .IsUnique();
+
+                    b.ToTable("ExperienceRenders", (string)null);
+                });
+
             modelBuilder.Entity("Resume.Models.ResumeModels.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -576,6 +603,15 @@ namespace Resume.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Resume.Models.ResumeModels.ExperienceRender", b =>
+                {
+                    b.HasOne("Resume.Models.ResumeModels.Experience", null)
+                        .WithMany("Renders")
+                        .HasForeignKey("ExperienceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Resume.Models.ResumeModels.WorkNote", b =>
                 {
                     b.HasOne("Resume.Models.ResumeModels.User", null)
@@ -597,6 +633,11 @@ namespace Resume.Migrations
             modelBuilder.Entity("Resume.Models.ResumeModels.Education", b =>
                 {
                     b.Navigation("Courses");
+                });
+
+            modelBuilder.Entity("Resume.Models.ResumeModels.Experience", b =>
+                {
+                    b.Navigation("Renders");
                 });
 
             modelBuilder.Entity("Resume.Models.ResumeModels.WorkNote", b =>

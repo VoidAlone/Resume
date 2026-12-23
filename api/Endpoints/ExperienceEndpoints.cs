@@ -15,6 +15,8 @@ public static class ExperienceEndpoints
             if (context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) is null)
                 return Results.Unauthorized();
 
+            context.HttpContext.Response.Headers.CacheControl = "no-store";
+
             var request = context.Arguments.OfType<ExperienceRequest>().FirstOrDefault();
             if (request is not null)
             {
@@ -55,6 +57,7 @@ public static class ExperienceEndpoints
         group.MapDelete("/{id:int}", async (int id, ClaimsPrincipal user, ExperienceService service, CancellationToken ct) =>
             await service.DeleteAsync(id, UserId(user), ct) ? Results.NoContent() : Results.NotFound());
 
+        group.MapExperienceRenderEndpoints();
         return group;
     }
 

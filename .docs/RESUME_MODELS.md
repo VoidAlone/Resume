@@ -6,10 +6,19 @@
   profile. A profile is not itself an export or a snapshot.
 - **Shared inventory:** Account-owned experience, education, projects, skills,
   and certificates are reusable across profiles. Today's export uses the
-  chosen profile's summary and the account's inventory. The user can also
+  chosen profile's summary and the account's inventory, including only approved
+  experience renders. The user can also
   include approved bullets from one explicitly selected work note. Saved
   resume variants, inventory-wide selections, and job-specific ranking are
   not modeled yet.
+- **Experience:** Private source details about a role: title, organization,
+  dates, and freeform description. One source can own many renders, but the
+  workspace currently edits only the primary render. Source details never
+  go directly to the export.
+- **Experience render:** An editable draft and a separately saved approved
+  snapshot of the title, organization, dates, and bullets. Only the approved
+  primary render prints. Saving a draft or changing the source does not
+  replace it. Deleting a source also deletes its renders.
 - **Work note:** Private raw material with an optional title, kept separately
   from the structured inventory. Neither the title nor the raw text is exported.
   Its bullet draft and last approved bullets are stored separately, so editing
@@ -23,6 +32,10 @@
   also deletes its attached courses.
 
 ## Existing SQLite data
+
+Adding the `ExperienceRenders` table does not change existing source rows or
+approve any of them. Open the source in the workspace to review and approve a
+render before including it in an export.
 
 The model migration renames `Profiles.Desc` to `Summary` and
 `Education.Organization` to `Institution`, preserving existing values.

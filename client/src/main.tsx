@@ -4,9 +4,11 @@ import { createRoot } from 'react-dom/client'
 import { endSession, loadSession, register, signIn } from './authApi'
 import type { Session } from './authApi'
 import { input, primary, secondary } from './formStyles'
+import { ExperienceRenderEditor } from './ExperienceRenderEditor'
 import { NoteBulletEditor } from './NoteBulletEditor'
+import { ResumeDownload } from './ResumeDownload'
 import { listExperiences, saveExperience } from './experiencesApi'
-import type { ExperienceFields } from './experiencesApi'
+import type { Experience, ExperienceFields } from './experiencesApi'
 import { deleteNote, listNotes, saveNote } from './workNotesApi'
 import type { WorkNote } from './workNotesApi'
 import './index.css'
@@ -108,6 +110,7 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
   const [editor, setEditor] = useState<Editor | null>(null)
   const [original, setOriginal] = useState<Editor | null>(null)
   const [bulletNote, setBulletNote] = useState<WorkNote | null>(null)
+  const [renderExperience, setRenderExperience] = useState<Experience | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -193,6 +196,17 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
 
   if (bulletNote) {
     return <NoteBulletEditor key={bulletNote.id} note={bulletNote} onClose={() => setBulletNote(null)} />
+  }
+
+  if (renderExperience) {
+    const { id } = renderExperience
+    return <ExperienceRenderEditor
+      key={id}
+      experience={renderExperience}
+      onClose={() => setRenderExperience(null)}
+      onSaved={(hasApprovedRender) => experiences.setEntries((current) =>
+        current?.map((experience) => experience.id === id ? { ...experience, hasApprovedRender } : experience) ?? null)}
+    />
   }
 
   return (
@@ -283,7 +297,7 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
         </section>
         <section className="min-w-0" aria-labelledby="saved-experiences">
           <h2 id="saved-experiences" className="text-lg font-semibold">Experience</h2>
-          <p className="mt-1 text-sm text-slate-600">Structured entries feed your resume exports.</p>
+          <p className="mt-1 text-sm text-slate-600">Use saved experience as source material for resume items you review and approve.</p>
           {experiences.error ? (
             <>
               <p role="alert" className="mt-2 text-sm text-red-700">{experiences.error}</p>
@@ -300,15 +314,22 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
                   <h3 className="text-sm font-semibold wrap-anywhere">{experience.title || 'Untitled experience'}</h3>
                   {experience.organization && <p className="mt-1 text-sm text-slate-600 wrap-anywhere">{experience.organization}</p>}
                   {(experience.start || experience.end) && <p className="mt-1 text-xs text-slate-600">{[experience.start, experience.end].filter(Boolean).join(' – ')}</p>}
-                  <button type="button" className={`${secondary} mt-3`} disabled={busy || (editor?.kind === 'experience' && editor.id === experience.id)} onClick={() => open({ kind: 'experience', id: experience.id, fields: experience })}>
-                    Edit<span className="sr-only"> experience: {experience.title || 'Untitled experience'}</span>
-                  </button>
+                  <p className="mt-2 text-xs font-medium text-slate-700">{experience.hasApprovedRender ? 'Approved for export' : 'Needs review'}</p>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+                    <button type="button" className={secondary} disabled={busy} onClick={() => setRenderExperience(experience)}>
+                      {experience.hasApprovedRender ? 'Open resume item' : 'Draft resume item'}<span className="sr-only"> for {experience.title || 'Untitled experience'}</span>
+                    </button>
+                    <button type="button" className={secondary} disabled={busy || (editor?.kind === 'experience' && editor.id === experience.id)} onClick={() => open({ kind: 'experience', id: experience.id, fields: experience })}>
+                      Edit<span className="sr-only"> experience: {experience.title || 'Untitled experience'}</span>
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </section>
       </div>
+      <ResumeDownload disabled={busy} />
     </>
   )
 }
@@ -319,7 +340,7 @@ function ExperienceInputs({ fields, onChange }: { fields: ExperienceFields; onCh
   }
   return (
     <>
-      <p className="text-sm text-slate-600">This entry can appear in resume exports. Keep private scratch text in a quick note.</p>
+      <p className="text-sm text-slate-600">This is source material. Only a separately approved resume item can appear in exports.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium">Role or title
           <input className={input} autoFocus required maxLength={200} value={fields.title ?? ''} onChange={(event) => change('title', event.target.value)} />

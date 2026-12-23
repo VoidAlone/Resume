@@ -21,11 +21,19 @@ public sealed class ResumeExportTests : IDisposable
         {
             name = "Work", summary = "Builds tools for <people>.", targetCriteria = "Private targeting notes"
         });
-        await AddAsync(client, "experiences", new { title = "Older position", organization = "Lab", start = "2018-04-01" });
-        await AddAsync(client, "experiences", new
+        var older = await AddAsync(client, "experiences", new { title = "Old source", organization = "Lab" });
+        var newer = await AddAsync(client, "experiences", new
+        {
+            title = "New source", organization = "University", description = "Private experience description"
+        });
+        await ApproveAsync(client, older, new
+        {
+            title = "Older position", organization = "Lab", start = "2018-04-01", approve = true
+        });
+        await ApproveAsync(client, newer, new
         {
             title = "Newer position", organization = "University", start = "2021-08-01",
-            description = "Designed <curriculum>.\nTaught CS."
+            bullets = new[] { "Designed <curriculum>.", "Taught CS." }, approve = true
         });
         var education = await AddAsync(client, "education", new
         {
@@ -48,6 +56,7 @@ public sealed class ResumeExportTests : IDisposable
         Assert.Contains("ada@example.com", html);
         Assert.Contains("Builds tools for &lt;people&gt;.", html);
         Assert.DoesNotContain("Private targeting notes", html);
+        Assert.DoesNotContain("Private experience description", html);
         Assert.Contains("Designed &lt;curriculum&gt;.", html);
         Assert.DoesNotContain("<curriculum>", html);
         Assert.Contains("Newer position", html);
@@ -70,7 +79,8 @@ public sealed class ResumeExportTests : IDisposable
         var contact = await AddAsync(owner, "contacts", new { fullName = "Owner Name" });
         var foreignContact = await AddAsync(other, "contacts", new { fullName = "Foreign Name" });
         var foreignProfile = await AddAsync(other, "profiles", new { name = "Summary", summary = "Foreign Summary" });
-        await AddAsync(other, "experiences", new { title = "Foreign Experience", organization = "Lab" });
+        var foreignExperience = await AddAsync(other, "experiences", new { title = "Foreign Source", organization = "Lab" });
+        await ApproveAsync(other, foreignExperience, new { title = "Foreign Experience", organization = "Lab", approve = true });
         await AddAsync(other, "education", new { institution = "Foreign School" });
         await AddAsync(other, "projects", new { name = "Foreign Project" });
         await AddAsync(other, "skills", new { name = "Foreign Skill" });
@@ -109,6 +119,12 @@ public sealed class ResumeExportTests : IDisposable
         using var created = await client.PostAsJsonAsync($"/api/{section}", entry);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         return (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+    }
+
+    private static async Task ApproveAsync(HttpClient client, int source, object render)
+    {
+        using var response = await client.PutAsJsonAsync($"/api/experiences/{source}/render", render);
+        response.EnsureSuccessStatusCode();
     }
 
     public void Dispose() => factory.Dispose();

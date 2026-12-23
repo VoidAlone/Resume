@@ -49,7 +49,7 @@ internal static class ResumeHtmlRenderer
                 .contact, .skills { list-style: none; padding: 0; }
                 .contact, .description { margin: .25rem 0 0; }
                 .skills { margin: 0; }
-                .courses, .accomplishments { margin: .25rem 0 0; padding-left: 1.25rem; }
+                .courses, .accomplishments, .experience-bullets { margin: .25rem 0 0; padding-left: 1.25rem; }
                 .details { color: #444; font-size: .9em; }
                 .description { white-space: pre-line; }
                 @page { margin: .6in; }
@@ -74,11 +74,7 @@ internal static class ResumeHtmlRenderer
         AppendSection(html, "Summary", new[] { Description(document.Summary) });
         AppendSection(html, "Selected Accomplishments", document.ApprovedBullets
             .Select(bullet => $"<li>{Encode(bullet)}</li>"), "accomplishments");
-        AppendSection(html, "Experience", document.Experiences
-            .Where(item => HasText(item.Title) || HasText(item.Organization) || HasText(item.Description))
-            .Select(item => Entry(HasText(item.Title) ? item.Title : item.Organization,
-                Join(HasText(item.Title) ? item.Organization : null, DateRange(item.Start, item.End)),
-                item.Description)));
+        AppendSection(html, "Experience", document.Experiences.Select(ExperienceEntry));
         AppendSection(html, "Education", document.Education
             .Where(item => HasText(item.Institution) || HasText(item.Credential) ||
                 HasText(item.FieldOfStudy) || HasText(item.Description))
@@ -96,6 +92,14 @@ internal static class ResumeHtmlRenderer
                     item.Date == default ? null : Month(item.Date)), item.Description)));
 
         return html.AppendLine("</main>").AppendLine("</body>").AppendLine("</html>").ToString();
+    }
+
+    private static string ExperienceEntry(ExperienceRenderFields item)
+    {
+        var bullets = new StringBuilder();
+        AppendList(bullets, "experience-bullets", item.Bullets.Select(bullet => $"<li>{Encode(bullet)}</li>"));
+        return $"<article>{TextElement("h3", item.Title)}" +
+            $"{TextElement("p", Join(item.Organization, DateRange(item.Start, item.End)), "details")}{bullets}</article>";
     }
 
     private static string EducationEntry(Education item)

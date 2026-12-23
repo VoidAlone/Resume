@@ -8,7 +8,7 @@ internal sealed record ResumeDocument(
     Contact Contact,
     string? Summary,
     IReadOnlyList<string> ApprovedBullets,
-    IReadOnlyList<Experience> Experiences,
+    IReadOnlyList<ExperienceRenderFields> Experiences,
     IReadOnlyList<Education> Education,
     IReadOnlyList<Project> Projects,
     IReadOnlyList<Skill> Skills,
@@ -43,8 +43,12 @@ internal sealed class ResumeExportService(AppDbContext db, WorkNoteBulletService
             approved = review.Approved;
         }
 
-        var experiences = await Owned<Experience>(userId)
-            .OrderByDescending(x => x.Start).ThenBy(x => x.Id).ToListAsync(ct);
+        var approvedRenders = await Owned<Experience>(userId)
+            .SelectMany(x => x.Renders)
+            .Where(r => r.Slot == ExperienceRender.PrimarySlot && r.ApprovedJson != null)
+            .OrderBy(r => r.ExperienceId).ToListAsync(ct);
+        var experiences = approvedRenders.Select(r => r.ReadApproved()!)
+            .OrderByDescending(r => r.Start).ToArray();
         var education = await Owned<Education>(userId)
             .Include(x => x.Courses)
             .OrderByDescending(x => x.Start).ThenBy(x => x.Id).ToListAsync(ct);

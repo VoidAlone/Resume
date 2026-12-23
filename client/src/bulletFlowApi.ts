@@ -112,8 +112,10 @@ export async function createContact(fullName: string, email: string): Promise<Co
   return data
 }
 
-export async function fetchResumeHtml(noteId: number, contactId: number): Promise<Blob> {
-  const response = await request(`/resumes/render?contactId=${contactId}&workNoteId=${noteId}`)
+export async function fetchResumeHtml(contactId: number, noteId?: number): Promise<Blob> {
+  const query = new URLSearchParams({ contactId: String(contactId) })
+  if (noteId !== undefined) query.set('workNoteId', String(noteId))
+  const response = await request(`/resumes/render?${query}`)
   if (response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'text/html') {
     throw new Error('The server did not return a resume document. Please try again.')
   }

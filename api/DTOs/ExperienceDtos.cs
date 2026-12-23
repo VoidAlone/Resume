@@ -25,4 +25,4 @@ public sealed class ExperienceRequest : IValidatableObject
 
 public sealed record ExperienceResponse(
     int Id, string? Title, string? Organization, string? Description,
-    DateOnly? Start, DateOnly? End);
+    DateOnly? Start, DateOnly? End, bool HasApprovedRender);

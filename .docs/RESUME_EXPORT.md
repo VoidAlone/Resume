@@ -42,11 +42,19 @@ contact_id=$(api "$base/api/contacts" --json '{
   "email": "ada@example.com"
 }' | jq -er '.id')
 
-api "$base/api/experiences" --json '{
+experience_id=$(api "$base/api/experiences" --json '{
   "title": "Computer Science Instructor",
   "organization": "Example University",
   "start": "2020-08-01",
-  "description": "Designed programming assignments and assessment rubrics.\nTaught data structures and software design."
+  "description": "Raw notes about programming assignments, rubrics, and courses."
+}' | jq -er '.id')
+
+api "$base/api/experiences/$experience_id/render" -X PUT --json '{
+  "title": "Computer Science Instructor",
+  "organization": "Example University",
+  "start": "2020-08-01",
+  "bullets": ["Designed programming assignments and assessment rubrics.", "Taught data structures and software design."],
+  "approve": true
 }'
 
 api "$base/api/skills" --json '{"name":"C#"}'
@@ -89,14 +97,15 @@ api "$base/api/resumes/render?contactId=$contact_id${profile_id:+&profileId=$pro
 ```
 
 The export uses the selected contact (which needs a full name), the selected
-profile's summary if supplied, and **all** your renderable experience,
-education, projects, skills, and certifications. Empty sections are omitted.
+profile's summary if supplied, your approved experience renders, and your
+education, projects, skills, and certifications. Raw or unapproved experience
+doesn't print. Empty sections are omitted.
 If you add `&workNoteId=ID`, the export also includes the last approved bullets
 for that note under **Selected Accomplishments**. Choose and approve those
 bullets in the workspace first. Selecting a note without approved bullets
 returns `400`; raw note text and unapproved changes are never exported.
-The output is standalone HTML: no network assets, AI calls, stored snapshots,
-or direct PDF generation. Profile targeting criteria are saved as notes, not
+The output is standalone HTML: no network assets, AI calls, stored resume
+files, or direct PDF generation. Profile targeting criteria are saved as notes, not
 printed or used to filter entries yet. Social links and per-entry selection
 aren't included yet. Open the file and use **Print → Save as PDF**; turn off
 browser headers/footers if you don't want the file path printed.

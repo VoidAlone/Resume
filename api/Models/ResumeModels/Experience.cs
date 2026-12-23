@@ -7,4 +7,6 @@ public class Experience : UserOwnedEntity
 	public string? Title { get; set; }
 	public DateOnly? Start { get; set; }
 	public DateOnly? End { get; set; }
+
+	internal ICollection<ExperienceRender> Renders { get; } = new List<ExperienceRender>();
 }
