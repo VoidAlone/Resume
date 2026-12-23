@@ -9,4 +9,6 @@ public sealed class WorkNote : UserOwnedEntity
 
     [MaxLength(MaxTextLength)]
     public string Text { get; set; } = string.Empty;
+
+    internal WorkNoteBulletDraft? BulletDraft { get; set; }
 }

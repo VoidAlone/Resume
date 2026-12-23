@@ -26,6 +26,7 @@ internal static class WorkNoteEndpoints
         group.MapPost("/", CreateAsync);
         group.MapPut("/{id:int}", UpdateAsync);
         group.MapDelete("/{id:int}", DeleteAsync);
+        group.MapWorkNoteBulletEndpoints();
     }
 
     private static async Task<IResult> GetAllAsync(
@@ -79,7 +80,7 @@ internal static class WorkNoteEndpoints
         return error is null ? null : Results.ValidationProblem(new Dictionary<string, string[]> { ["text"] = [error] });
     }
 
-    private static string UserId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    internal static string UserId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private static WorkNoteResponse ToResponse(WorkNote note) => new(note.Id, note.Text);
 }
 

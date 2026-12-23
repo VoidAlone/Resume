@@ -493,6 +493,24 @@ namespace Resume.Migrations
                     b.ToTable("WorkNotes");
                 });
 
+            modelBuilder.Entity("Resume.Models.ResumeModels.WorkNoteBulletDraft", b =>
+                {
+                    b.Property<int>("WorkNoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.PrimitiveCollection<string>("Approved")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("Draft")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("WorkNoteId");
+
+                    b.ToTable("WorkNoteBulletDrafts", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -563,9 +581,23 @@ namespace Resume.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Resume.Models.ResumeModels.WorkNoteBulletDraft", b =>
+                {
+                    b.HasOne("Resume.Models.ResumeModels.WorkNote", null)
+                        .WithOne("BulletDraft")
+                        .HasForeignKey("Resume.Models.ResumeModels.WorkNoteBulletDraft", "WorkNoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Resume.Models.ResumeModels.Education", b =>
                 {
                     b.Navigation("Courses");
+                });
+
+            modelBuilder.Entity("Resume.Models.ResumeModels.WorkNote", b =>
+                {
+                    b.Navigation("BulletDraft");
                 });
 #pragma warning restore 612, 618
         }

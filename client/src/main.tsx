@@ -3,13 +3,11 @@ import type { FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { register, signIn } from './authApi'
 import type { Session } from './authApi'
+import { input, primary, secondary } from './formStyles'
+import { NoteBulletEditor } from './NoteBulletEditor'
 import { deleteNote, listNotes, saveNote } from './workNotesApi'
 import type { WorkNote } from './workNotesApi'
 import './index.css'
-
-const primary = 'rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60'
-const secondary = 'rounded-sm text-sm font-semibold text-slate-800 underline underline-offset-4 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60'
-const input = 'mt-1.5 w-full rounded-lg border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900'
 
 function AuthForm({ onSignIn }: { onSignIn: (session: Session) => void }) {
   const [creating, setCreating] = useState(false)
@@ -86,6 +84,7 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState<WorkNote | null>(null)
+  const [bulletNote, setBulletNote] = useState<WorkNote | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -152,6 +151,10 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
     }
   }
 
+  if (bulletNote) {
+    return <NoteBulletEditor key={bulletNote.id} token={session.accessToken} note={bulletNote} onClose={() => setBulletNote(null)} />
+  }
+
   return (
     <>
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -204,7 +207,8 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
             {notes.map((note) => (
               <li key={note.id} className="min-w-0 rounded-lg border border-slate-200 p-4">
                 <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">{note.text}</p>
-                <div className="mt-3 flex gap-4">
+                <div className="mt-3 flex flex-wrap gap-4">
+                  <button type="button" className={secondary} disabled={busy} onClick={() => setBulletNote(note)}>Draft bullets<span className="sr-only"> for note: {note.text.trim().slice(0, 60)}</span></button>
                   <button type="button" className={secondary} disabled={busy || editing !== null} onClick={() => edit(note)}>Edit<span className="sr-only"> note: {note.text.trim().slice(0, 60)}</span></button>
                   <button type="button" className={secondary} disabled={busy} onClick={() => remove(note)}>Delete<span className="sr-only"> note: {note.text.trim().slice(0, 60)}</span></button>
                 </div>

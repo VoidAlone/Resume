@@ -91,6 +91,10 @@ api "$base/api/resumes/render?contactId=$contact_id${profile_id:+&profileId=$pro
 The export uses the selected contact (which needs a full name), the selected
 profile's summary if supplied, and **all** your renderable experience,
 education, projects, skills, and certifications. Empty sections are omitted.
+If you add `&workNoteId=ID`, the export also includes the last approved bullets
+for that note under **Selected Accomplishments**. Choose and approve those
+bullets in the workspace first. Selecting a note without approved bullets
+returns `400`; raw note text and unapproved changes are never exported.
 The output is standalone HTML: no network assets, AI calls, stored snapshots,
 or direct PDF generation. Profile targeting criteria are saved as notes, not
 printed or used to filter entries yet. Social links and per-entry selection

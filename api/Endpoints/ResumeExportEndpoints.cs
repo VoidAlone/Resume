@@ -17,7 +17,7 @@ internal static class ResumeExportEndpoints
     }
 
     private static async Task<IResult> RenderAsync(
-        HttpContext context, ResumeExportService service, int contactId, int? profileId, CancellationToken ct)
+        HttpContext context, ResumeExportService service, int contactId, int? profileId, int? workNoteId, CancellationToken ct)
     {
         var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null)
@@ -28,16 +28,23 @@ internal static class ResumeExportEndpoints
             errors[nameof(contactId)] = ["Select a contact using a positive ID."];
         if (profileId is <= 0)
             errors[nameof(profileId)] = ["Select a profile using a positive ID, or omit it."];
+        if (workNoteId is <= 0)
+            errors[nameof(workNoteId)] = ["Select a work note using a positive ID, or omit it."];
         if (errors.Count != 0)
             return Results.ValidationProblem(errors);
 
-        var document = await service.LoadAsync(userId, contactId, profileId, ct);
+        var document = await service.LoadAsync(userId, contactId, profileId, workNoteId, ct);
         if (document is null)
             return Results.NotFound();
         if (string.IsNullOrWhiteSpace(document.Contact.FullName))
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
                 [nameof(contactId)] = ["The selected contact must have a full name."]
+            });
+        if (workNoteId.HasValue && document.ApprovedBullets.Count == 0)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(workNoteId)] = ["Approve at least one bullet from the selected note before exporting."]
             });
 
         context.Response.Headers.CacheControl = "no-store";

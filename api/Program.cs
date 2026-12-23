@@ -21,6 +21,7 @@ builder.Services.AddScoped(
 		typeof(UserOwnedCrudService<>));
 builder.Services.AddScoped<ExperienceService>();
 builder.Services.AddScoped<ResumeExportService>();
+builder.Services.AddScoped<WorkNoteBulletService>();
 builder.Services.AddScoped<IEntityWriteRules<Course>, CourseWriteRules>();
 
 builder.Services.AddOpenApi();

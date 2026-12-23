@@ -27,6 +27,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 			.HasForeignKey(note => note.UserId)
 			.OnDelete(DeleteBehavior.Cascade);
 
+		builder.Entity<WorkNoteBulletDraft>()
+			.ToTable("WorkNoteBulletDrafts")
+			.HasKey(draft => draft.WorkNoteId);
+
+		builder.Entity<WorkNote>()
+			.HasOne(note => note.BulletDraft)
+			.WithOne()
+			.HasForeignKey<WorkNoteBulletDraft>(draft => draft.WorkNoteId)
+			.OnDelete(DeleteBehavior.Cascade);
+
 		builder.Entity<Education>()
 			.HasMany(education => education.Courses)
 			.WithOne()

@@ -6,8 +6,13 @@
   profile. A profile is not itself an export or a snapshot.
 - **Shared inventory:** Account-owned experience, education, projects, skills,
   and certificates are reusable across profiles. Today's export uses the
-  chosen profile's summary and the account's inventory. Saved resume variants,
-  per-entry selections, and job-specific ranking are not modeled yet.
+  chosen profile's summary and the account's inventory. The user can also
+  include approved bullets from one explicitly selected work note. Saved
+  resume variants, inventory-wide selections, and job-specific ranking are
+  not modeled yet.
+- **Work note:** Raw material kept separately from the structured inventory.
+  Its bullet draft and last approved bullets are stored separately, so editing
+  a draft doesn't change what appears in the next export.
 - **Education:** An institution with an optional credential, field of study,
   GPA, date range, and description. Not every education entry needs to be a
   completed degree.

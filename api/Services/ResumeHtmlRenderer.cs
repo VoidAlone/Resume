@@ -49,7 +49,7 @@ internal static class ResumeHtmlRenderer
                 .contact, .skills { list-style: none; padding: 0; }
                 .contact, .description { margin: .25rem 0 0; }
                 .skills { margin: 0; }
-                .courses { margin: .25rem 0 0; padding-left: 1.25rem; }
+                .courses, .accomplishments { margin: .25rem 0 0; padding-left: 1.25rem; }
                 .details { color: #444; font-size: .9em; }
                 .description { white-space: pre-line; }
                 @page { margin: .6in; }
@@ -72,6 +72,8 @@ internal static class ResumeHtmlRenderer
         html.AppendLine("</header>");
 
         AppendSection(html, "Summary", new[] { Description(document.Summary) });
+        AppendSection(html, "Selected Accomplishments", document.ApprovedBullets
+            .Select(bullet => $"<li>{Encode(bullet)}</li>"), "accomplishments");
         AppendSection(html, "Experience", document.Experiences
             .Where(item => HasText(item.Title) || HasText(item.Organization) || HasText(item.Description))
             .Select(item => Entry(HasText(item.Title) ? item.Title : item.Organization,

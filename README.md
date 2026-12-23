@@ -1,6 +1,6 @@
 # Resume
 
-ASP.NET Core API for storing your resume material and generating printable HTML, with a Vite/React frontend. The client supports accounts and a workspace for saving, editing, and deleting raw work notes. Resume editing and AI-assisted tailoring are still to come.
+ASP.NET Core API for storing your resume material and generating printable HTML, with a Vite/React frontend. The workspace lets you capture raw notes, draft and approve bullets, and download a first resume. AI-assisted tailoring is still to come.
 
 ## Local development
 
@@ -26,7 +26,10 @@ Run `npm run build` from `client/` to build the frontend.
 
 Work notes are private to your account and stored in SQLite. They can be
 rough accomplishments, project details, or anything else you want to remember.
-They don't appear in resume exports and aren't sent to an AI service yet.
+Open **Draft bullets** on a saved note to write and approve resume bullets.
+With a contact selected, you can download an HTML resume that includes the
+approved bullets from that note. The raw note and unapproved drafts never
+appear in the export and aren't sent to an AI service.
 
 ### Using the API directly
 
