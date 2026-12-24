@@ -12,6 +12,7 @@ internal static class ExperienceRenderEndpoints
         render.MapGet("/", GetAsync);
         render.MapPut("/", SaveAsync);
         render.MapPost("/suggest-bullets", SuggestBulletsAsync);
+        render.MapPost("/suggest-title", SuggestTitleAsync);
     }
 
     private static async Task<IResult> GetAsync(
@@ -52,6 +53,27 @@ internal static class ExperienceRenderEndpoints
         catch (OllamaException error)
         {
             return OllamaProblems.ForSuggestion(error, "Couldn't suggest bullets");
+        }
+    }
+
+    private static async Task<IResult> SuggestTitleAsync(
+        int id, ClaimsPrincipal user, ExperienceService experiences, OllamaTitleSuggester suggester, CancellationToken ct)
+    {
+        var experience = await experiences.GetByIdAsync(id, UserId(user), ct);
+        if (experience is null)
+            return Results.NotFound();
+        if (string.IsNullOrWhiteSpace(experience.Description))
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["description"] = ["Add a description to the raw experience before asking for title suggestions."]
+            });
+        try
+        {
+            return Results.Ok(await suggester.SuggestAsync(experience.Description, ct));
+        }
+        catch (OllamaException error)
+        {
+            return OllamaProblems.ForSuggestion(error, "Couldn't suggest titles");
         }
     }
 

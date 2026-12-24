@@ -2,11 +2,11 @@
 
 ## Where to work
 
-- Use **`Resume-scrubbed` on `master`**, tracking `origin/master`. `Resume` and
-  `Resume-mvp` are older worktrees with their own local data and pre-scrub Git
-  history. Don't develop or push from them.
+- Use the current up-to-date checkout on **`master`**, tracking `origin/master`.
+  The worktrees have separate local data, so confirm the active checkout and
+  branch before starting the API and client.
 - If the browser doesn't show a new feature, check **both** the ASP.NET and
-  Vite terminals are running from `Resume-scrubbed`. Each checkout has its own
+  Vite terminals are running from the same current checkout. Each checkout has its own
   default SQLite database. Use a SQLite backup to move local data, not Git or a
   raw copy of a live database.
 - Prefer small end-to-end slices and focused checks. Manual drafting must work
@@ -35,7 +35,12 @@ workspace can also export without selecting a note.
   transport and structured JSON. `OllamaBulletSuggester.cs` owns the bullet
   prompt and grounding rules. `client/src/SuggestionPanel.tsx` and
   `suggestionsApi.ts` are shared; `BulletSuggestionsPanel.tsx` owns the
-  append/duplicate/limit behavior.
+   append/duplicate/limit behavior.
+- **Title suggestions:** The Experience editor has a separate title task. It
+  sends only the saved raw description to loopback Ollama, requires an exact
+  source excerpt, and instructs the model not to invent seniority or
+  specialization. **Replace draft title** changes only the unsaved draft
+  title; it does not save or approve.
 - **Auth:** The browser uses a persistent HttpOnly cookie. Keeping the
   SQLite database and Data Protection key ring preserves sessions across API
   restarts. Keep keys, databases, and real credentials out of Git. Direct
@@ -43,7 +48,7 @@ workspace can also export without selecting a note.
 
 ## Run and verify
 
-From `Resume-scrubbed`, with Ollama running if you want suggestions:
+From the current checkout, with Ollama running if you want suggestions:
 
 ```sh
 Ollama__Model=qwen3:8b Ollama__Think=false \
@@ -56,23 +61,25 @@ In a second terminal, run `cd client && npm ci && npm run dev` and open
 Ollama settings for manual editing, or substitute an installed model tag
 (`ollama list`; `atomicchat:latest` is another local option).
 
-At this checkpoint, all **33 API tests** and the frontend build passed. The
-latest suggestion tests use fake Ollama responses; the new experience
-suggestion UI hasn't been smoked in a browser against a live model.
+At this checkpoint, all **34 API tests** and the frontend build passed. The
+experience bullet suggestions were manually smoke-tested. The suggestion tests
+use fake Ollama responses; title suggestions have not yet been smoked in a
+browser against a live model.
 
 ## Next
 
-1. **Smoke-test experience suggestions** with a detailed and a vague saved
-   description. Add a candidate, save without approving, and confirm that
-   the previous export still prints unchanged.
-2. **Suggest titles** as a separate action on the experience editor. Reuse
-   the Ollama client and candidate panel with a title-specific prompt and
-   evidence. Show candidates beside the raw title; **Use title** replaces
-   only the current draft title. Don't invent seniority or specialization.
-   This shouldn't require changing render persistence or export.
-3. **Saved render versions** later: expose **Save as another version** and
-   let export choose one approved render per source. Approval and inclusion
-   in a particular résumé are separate decisions.
+1. **Smoke-test title suggestions** with a detailed and a vague saved
+   description. Replace a candidate, save without approving, and confirm that
+   the previous export still prints unchanged. Add browser-level coverage for
+   that approval boundary if the current UI test setup supports it.
+2. **Plan saved render versions and profile selection together.** Keep renders
+   reusable rather than adding `ProfileId` directly to every item render;
+   introduce an explicit profile-to-render inclusion/ordering join so an
+   approved render can serve multiple profiles. Expose **Save as another
+   version** and let export choose one approved render per source. Approval,
+   profile inclusion, and export selection are separate decisions.
+3. Extend the suggestion pattern to other model elements once their draft/
+   approval boundary is equally clear.
 
 See [README](../README.md) for deployment setup, [model boundaries](RESUME_MODELS.md),
 the [Experience API](EXPERIENCE_API.md), and the [terminal export walkthrough](RESUME_EXPORT.md).

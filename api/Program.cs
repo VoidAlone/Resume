@@ -27,6 +27,7 @@ builder.Services.AddScoped<WorkNoteBulletService>();
 builder.Services.AddScoped<IEntityWriteRules<Course>, CourseWriteRules>();
 builder.Services.AddOptions<OllamaOptions>().BindConfiguration("Ollama");
 builder.Services.AddScoped<OllamaBulletSuggester>();
+builder.Services.AddScoped<OllamaTitleSuggester>();
 builder.Services.AddHttpClient<OllamaChatClient>("Ollama", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(90);

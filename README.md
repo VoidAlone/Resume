@@ -77,6 +77,10 @@ description to local Ollama, not the draft. Each suggestion shows an excerpt
 so you can check the claim against the source. Adding a suggestion only edits
 the on-screen draft; saving and approving are separate actions.
 
+The Experience editor also offers **Suggest titles**. It sends only the saved
+raw description to local Ollama and shows supporting excerpts. Replacing a
+title changes only the unsaved render draft; it never saves or approves it.
+
 ### Using the API directly
 
 For direct HTTPS access, stop the HTTP-only API and run:
@@ -101,3 +105,11 @@ See the [resume model notes](.docs/RESUME_MODELS.md) for the distinction between
 profiles, shared source entries, and exports.
 
 Run the test suite from the repository root with `dotnet test`.
+
+### Implementation note: Experience title suggestions
+
+The title-suggestion action uses the saved experience description and requires
+verbatim supporting excerpts; accepting a candidate replaces only the open
+draft title. It relies on the local model to follow the explicit no-invented-
+seniority-or-specialization instruction. API tests and the frontend production
+build were run for this slice.

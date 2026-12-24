@@ -63,6 +63,38 @@ public sealed class BulletSuggestionTests
     }
 
     [Fact]
+    public async Task Experience_title_suggestions_are_grounded_and_do_not_change_the_render()
+    {
+        using var ollama = new FakeOllama("""
+            {"suggestions":[{"text":"Programming Lab Contributor","sourceExcerpt":"Rebuilt two programming labs."}],"questions":[]}
+            """);
+        using var app = CreateApp(ollama);
+        using var owner = await app.CreateAuthenticatedClientAsync();
+        var id = await AddAsync(owner, "/api/experiences", new
+        {
+            title = "Private title", organization = "Private organization", description = Source
+        });
+        var render = $"/api/experiences/{id}/render";
+        using var savedDraft = await owner.PutAsJsonAsync(render, new
+        {
+            title = "Unsaved title", organization = "Lab", bullets = new[] { "Private draft." }
+        });
+        savedDraft.EnsureSuccessStatusCode();
+        var before = await owner.GetStringAsync(render);
+
+        using var response = await owner.PostAsync($"{render}/suggest-title", null);
+
+        response.EnsureSuccessStatusCode();
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var candidate = Assert.Single(result.GetProperty("suggestions").EnumerateArray());
+        Assert.Equal("Programming Lab Contributor", candidate.GetProperty("text").GetString());
+        Assert.Equal(Source, candidate.GetProperty("sourceExcerpt").GetString());
+        Assert.Equal(Source, Assert.Single(ollama.Inputs));
+        Assert.Equal(before, await owner.GetStringAsync(render));
+    }
+
+    [Fact]
     public async Task Quick_note_uses_the_same_grounding_and_maps_malformed_output_to_bad_gateway()
     {
         using var ollama = new FakeOllama(ModelOutput);

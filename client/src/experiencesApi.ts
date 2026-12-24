@@ -100,6 +100,10 @@ export function suggestExperienceBullets(id: number, signal: AbortSignal) {
   return requestSuggestions(`/experiences/${id}/render/suggest-bullets`, signal, 'That experience is no longer available.')
 }
 
+export function suggestExperienceTitles(id: number, signal: AbortSignal) {
+  return requestSuggestions(`/experiences/${id}/render/suggest-title`, signal, 'That experience is no longer available.')
+}
+
 export async function saveExperienceRender(id: number, fields: ExperienceRenderFields, approve: boolean): Promise<ExperienceRender> {
   return parseRender(await request(`/${id}/render`, {
     method: 'PUT',

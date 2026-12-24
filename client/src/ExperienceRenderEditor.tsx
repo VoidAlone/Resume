@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BulletSuggestionsPanel, maxBulletLength } from './BulletSuggestionsPanel'
-import { loadExperienceRender, saveExperienceRender, suggestExperienceBullets } from './experiencesApi'
+import { TitleSuggestionsPanel } from './TitleSuggestionsPanel'
+import { loadExperienceRender, saveExperienceRender, suggestExperienceBullets, suggestExperienceTitles } from './experiencesApi'
 import type { Experience, ExperienceRender, ExperienceRenderFields } from './experiencesApi'
 import { input, primary, secondary } from './formStyles'
 
@@ -121,6 +122,17 @@ function RenderForm({ experience, onClose, onSaved, initial }: Props & { initial
             <label className="text-sm font-medium">Role or title
               <input className={input} maxLength={200} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
             </label>
+            <TitleSuggestionsPanel
+              sourceDescription="Only the saved raw experience description is sent to local Ollama."
+              unavailableHint={experience.description?.trim() ? undefined : 'Add and save a description on the raw experience to suggest titles.'}
+              generate={(signal) => suggestExperienceTitles(experience.id, signal)}
+              draft={form.title}
+              busy={busy}
+              onDraftChange={(title) => {
+                setForm((current) => ({ ...current, title }))
+                setNotice('Title replaced in draft. Changes are not saved.')
+              }}
+            />
             <label className="text-sm font-medium">Organization
               <input className={input} maxLength={200} value={form.organization} onChange={(event) => setForm({ ...form, organization: event.target.value })} />
             </label>
